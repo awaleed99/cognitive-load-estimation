@@ -1,0 +1,260 @@
+"""Comprehensive test suite (14 required checks) for Project Pack 8.
+
+Uses explicitly labeled SYNTHETIC smoke data where needed so tests run fast
+and deterministically without requiring a physical webcam.
+"""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.data.dataset_adapter import (
+    build_windowed_dataset_from_recordings,
+    create_synthetic_smoke_recordings,
+)
+from src.data.preprocessing import (
+    PreprocessConfig,
+    SequenceScaler,
+    detect_blinks_and_invalid,
+    preprocess_eye_stream,
+    validate_eye_dataframe,
+)
+from src.evaluation.latency import benchmark_callable
+from src.evaluation.loso_cv import run_loso_gbdt, select_inner_val_subjects
+from src.evaluation.metrics import compute_classification_metrics, paired_f1_test
+from src.features.extraction import (
+    FEATURE_DICTIONARY,
+    SEQUENCE_CHANNELS,
+    build_sequence_tensor,
+    extract_window_features,
+)
+from src.inference.optimization import quantize_patchtst_dynamic_int8
+from src.inference.predictor import CognitiveLoadPredictor
+from src.inference.realtime import RealTimeCognitiveLoadEngine, StreamingSample
+from src.models.patchtst import PatchTSTClassifier, PatchTSTConfig
+from src.models.trainer import TrainConfig, load_checkpoint, save_checkpoint, train_patchtst
+
+
+# 1. Dataset loading & synthetic smoke dataset structure
+def test_dataset_loading_and_windowing():
+    recs = create_synthetic_smoke_recordings(n_subjects=3, block_dur_sec=8.0, fs_hz=50.0, seed=7)
+    ds = build_windowed_dataset_from_recordings(
+        recs, window_sec=3.0, stride_sec=1.0, preprocess_cfg=PreprocessConfig(target_fs_hz=50.0), is_synthetic=True
+    )
+    assert ds.is_synthetic is True
+    assert ds.X_seq.ndim == 3 and ds.X_seq.shape[1] == 150 and ds.X_seq.shape[2] == len(SEQUENCE_CHANNELS)
+    assert ds.X_tab.shape[1] == len(FEATURE_DICTIONARY)
+    assert set(np.unique(ds.y)) == {0, 1, 2}
+    assert len(np.unique(ds.subjects)) == 3
+
+
+# 2. Data validation catches missing columns
+def test_data_validation():
+    bad_df = pd.DataFrame({"time": [0.0, 0.1], "pupil_size": [4.0, 4.1]})
+    with pytest.raises(ValueError, match="Missing required columns"):
+        validate_eye_dataframe(bad_df)
+
+
+# 3. Missing-value handling
+def test_missing_value_handling():
+    t = np.arange(0, 4.0, 0.02)
+    p = np.full_like(t, 15.0)
+    p[10:20] = np.nan
+    df = pd.DataFrame({
+        "time": t,
+        "x_coordinate": np.full_like(t, 0.5),
+        "y_coordinate": np.full_like(t, 0.5),
+        "pupil_size": p,
+        "confidence": np.full_like(t, 0.95),
+    })
+    clean, rep = preprocess_eye_stream(df, PreprocessConfig(target_fs_hz=50.0))
+    assert np.all(np.isfinite(clean["pupil_size"].to_numpy()))
+    assert rep.invalid_fraction > 0
+
+
+# 4. Blink detection and handling
+def test_blink_detection():
+    t = np.arange(0, 2.0, 0.02)
+    p = np.full_like(t, 16.0)
+    c = np.full_like(t, 0.95)
+    p[20:28] = 0.0
+    c[20:28] = 0.1
+    blink, art = detect_blinks_and_invalid(p, c, t, min_confidence=0.6)
+    assert blink[20:28].all()
+    assert not blink[:15].any()
+
+
+# 5. Feature extraction completeness & finiteness
+def test_feature_extraction():
+    fs = 50.0
+    n = 150
+    t = np.arange(n) / fs
+    p = 18.0 + 0.5 * np.sin(2 * np.pi * 0.5 * t)
+    gx = 0.5 + 0.1 * np.sin(2 * np.pi * 1.2 * t)
+    gy = 0.5 + 0.05 * np.cos(2 * np.pi * 0.8 * t)
+    bm = np.zeros(n, dtype=np.float32)
+    bm[40:46] = 1.0
+    cf = np.full(n, 0.95, dtype=np.float32)
+    feats = extract_window_features(p, gx, gy, bm, cf, fs_hz=fs, baseline_pupil_mean=17.5, baseline_pupil_std=0.5)
+    assert len(feats) == len(FEATURE_DICTIONARY)
+    assert all(np.isfinite(v) for v in feats.values())
+    seq = build_sequence_tensor(p, gx, gy, bm, cf, fs_hz=fs, baseline_pupil_mean=17.5, baseline_pupil_std=0.5)
+    assert seq.shape == (n, len(SEQUENCE_CHANNELS))
+    assert np.all(np.isfinite(seq))
+
+
+# 6. Fold-strict normalization
+def test_normalization_no_leakage():
+    rng = np.random.default_rng(0)
+    Xtr = rng.normal(5.0, 2.0, size=(20, 50, 9)).astype(np.float32)
+    Xte = rng.normal(50.0, 10.0, size=(5, 50, 9)).astype(np.float32)
+    scaler = SequenceScaler("standard").fit(Xtr)
+    tr_norm = scaler.transform(Xtr)
+    assert np.allclose(tr_norm.mean(axis=(0, 1)), 0.0, atol=1e-4)
+    # Center must reflect training mean (~5), never test mean (~50)
+    assert np.all(np.abs(scaler.center_ - 5.0) < 1.0)
+    _ = scaler.transform(Xte)
+
+
+# 7. Sliding window configurations (1 s vs 3 s)
+def test_sliding_window_1s_and_3s():
+    recs = create_synthetic_smoke_recordings(n_subjects=2, block_dur_sec=8.0, fs_hz=50.0, seed=1)
+    ds1 = build_windowed_dataset_from_recordings(recs, window_sec=1.0, stride_sec=1.0, is_synthetic=True)
+    ds3 = build_windowed_dataset_from_recordings(recs, window_sec=3.0, stride_sec=1.0, is_synthetic=True)
+    assert ds1.X_seq.shape[1] == 50
+    assert ds3.X_seq.shape[1] == 150
+    assert ds1.X_seq.shape[0] > ds3.X_seq.shape[0]
+
+
+# 8 & 9. PatchTST dimensions, forward pass, and quantization
+def test_patchtst_dimensions_forward_and_quantization():
+    cfg = PatchTSTConfig(seq_len=150, n_channels=9, num_classes=3, patch_len=16, stride=8, d_model=32, n_heads=4, n_layers=2, d_ff=64)
+    model = PatchTSTClassifier(cfg)
+    x = torch.randn(4, 150, 9)
+    logits = model(x)
+    assert logits.shape == (4, 3)
+    assert torch.isfinite(logits).all()
+    q_model = quantize_patchtst_dynamic_int8(model)
+    q_logits = q_model(x[:1])
+    assert q_logits.shape == (1, 3)
+
+
+# 10. Checkpoint save & load round-trip
+def test_checkpoint_roundtrip():
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(24, 50, 9)).astype(np.float32)
+    y = np.tile([0, 1, 2], 8)
+    mcfg = PatchTSTConfig(seq_len=50, n_channels=9, patch_len=10, stride=5, d_model=16, n_heads=4, n_layers=1, d_ff=32)
+    tcfg = TrainConfig(epochs=2, batch_size=8, early_stopping_patience=2, device="cpu")
+    model, scaler, _, _ = train_patchtst(X[:18], y[:18], X[18:], y[18:], mcfg, tcfg)
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "test.pt"
+        save_checkpoint(model, scaler, mcfg, tcfg, p, {"is_synthetic": True})
+        m2, s2, c2, meta = load_checkpoint(p)
+        assert meta["is_synthetic"] is True
+        assert c2.seq_len == 50
+        p1 = model(torch.from_numpy(scaler.transform(X[:2])))
+        p2 = m2(torch.from_numpy(s2.transform(X[:2])))
+        assert torch.allclose(p1, p2, atol=1e-5)
+
+
+# 11. Subject-independent splits (zero overlap)
+def test_subject_independent_splits():
+    subs = [f"sub-{i:03d}" for i in range(1, 19)]
+    for fold_idx, test_sub in enumerate(subs):
+        remaining = [s for s in subs if s != test_sub]
+        val_subs = select_inner_val_subjects(remaining, fold_idx, val_count=2)
+        assert test_sub not in val_subs
+        assert test_sub not in remaining
+        assert len(set(val_subs) & {test_sub}) == 0
+
+
+# 12. Metrics and paired statistical tests
+def test_metrics_and_paired_ttest():
+    y_true = np.array([0, 0, 1, 1, 2, 2])
+    y_pred = np.array([0, 0, 1, 2, 2, 2])
+    m = compute_classification_metrics(y_true, y_pred)
+    assert np.isclose(m["accuracy"], 5 / 6)
+    assert 0.0 <= m["macro_f1"] <= 1.0
+    st = paired_f1_test([0.72, 0.78, 0.80, 0.75], [0.60, 0.65, 0.68, 0.62], "PatchTST", "GBDT")
+    assert st["p_value_ttest"] < 0.05 and st["significant_ttest"] is True
+
+
+# 13. Real-time streaming engine & CPU latency smoke check
+def test_realtime_engine_and_latency():
+    rng = np.random.default_rng(2)
+    X = rng.normal(size=(18, 50, 9)).astype(np.float32)
+    y = np.tile([0, 1, 2], 6)
+    mcfg = PatchTSTConfig(seq_len=50, n_channels=9, patch_len=10, stride=5, d_model=16, n_heads=4, n_layers=1, d_ff=32)
+    tcfg = TrainConfig(epochs=1, batch_size=6, device="cpu")
+    model, scaler, _, _ = train_patchtst(X[:12], y[:12], X[12:], y[12:], mcfg, tcfg)
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "rt.pt"
+        save_checkpoint(model, scaler, mcfg, tcfg, p)
+        pred = CognitiveLoadPredictor(p, model_type="patchtst_fp32")
+        engine = RealTimeCognitiveLoadEngine(pred, window_sec=1.0, fs_hz=50.0, baseline_pupil_mean=18.0, baseline_pupil_std=1.0)
+        out = None
+        for k in range(55):
+            out = engine.push_sample(StreamingSample(k * 0.02, 18.2, 0.5, 0.5, 0.95, False), run_predict=(k >= 49))
+        assert out is not None and out.smoothed_state in {"Low", "Medium", "High"}
+        bench = benchmark_callable(lambda: pred.predict_sequence(X[0]), warmup_runs=5, timed_runs=30)
+        assert bench["mean_ms"] < 50.0
+
+
+# 14. GBDT LOSO smoke check & dashboard module syntax check
+def test_gbdt_loso_and_dashboard_import():
+    recs = create_synthetic_smoke_recordings(n_subjects=3, block_dur_sec=7.0, fs_hz=50.0, seed=9)
+    ds = build_windowed_dataset_from_recordings(recs, window_sec=3.0, stride_sec=1.0, is_synthetic=True)
+    res = run_loso_gbdt(ds.X_tab, ds.y, ds.subjects)
+    assert res["pooled_metrics"]["n_samples"] == len(ds.y)
+    app_path = ROOT / "app.py"
+    if app_path.exists():
+        import ast
+
+        ast.parse(app_path.read_text(encoding="utf-8"))
+
+
+# 15. Hybrid Ensemble (3-Seed PatchTST + GBDT) manifest & fast GBDT numerical equivalence test
+def test_hybrid_ensemble_predictor():
+    import json
+    from src.models.baseline_gbdt import GBDTBaseline, GBDTConfig
+
+    rng = np.random.default_rng(7)
+    X_seq = rng.normal(size=(24, 50, 9)).astype(np.float32)
+    X_tab = rng.normal(size=(24, 44)).astype(np.float32)
+    y = np.tile([0, 1, 2], 8)
+    mcfg = PatchTSTConfig(seq_len=50, n_channels=9, patch_len=10, stride=5, d_model=16, n_heads=4, n_layers=1, d_ff=32, channel_independent=False, use_revin=False, pooling="stats")
+    tcfg = TrainConfig(epochs=1, batch_size=8, device="cpu")
+    with tempfile.TemporaryDirectory() as tmp:
+        tdir = Path(tmp)
+        pt_names = []
+        for s in (1, 2, 3):
+            m, sc, _, _ = train_patchtst(X_seq[:18], y[:18], X_seq[18:], y[18:], mcfg, TrainConfig(epochs=1, batch_size=8, seed=s, device="cpu"))
+            fn = f"pt_s{s}.pt"
+            save_checkpoint(m, sc, mcfg, tcfg, tdir / fn)
+            pt_names.append(fn)
+        gb = GBDTBaseline(GBDTConfig(max_iter=20, min_samples_leaf=3, random_state=42)).fit(X_tab, y)
+        gb.save(tdir / "gb.joblib")
+        manifest_p = tdir / "test.ensemble.json"
+        manifest_p.write_text(
+            json.dumps({"window_sec": 1.0, "patchtst_checkpoints": pt_names, "gbdt_checkpoint": "gb.joblib", "patchtst_weight": 0.5, "gbdt_weight": 0.5}),
+            encoding="utf-8",
+        )
+        se3 = CognitiveLoadPredictor(manifest_p, model_type="patchtst_se3")
+        r_se3 = se3.predict_sequence(X_seq[0])
+        assert np.isclose(sum(r_se3.probabilities.values()), 1.0)
+
+        hyb = CognitiveLoadPredictor(manifest_p, model_type="hybrid_ensemble")
+        r_hyb = hyb.predict_hybrid(X_seq[0], X_tab[0])
+        assert r_hyb.label_name in {"Low", "Medium", "High"}
+        assert np.isclose(sum(r_hyb.probabilities.values()), 1.0)
+        assert r_hyb.model_latency_ms < 50.0

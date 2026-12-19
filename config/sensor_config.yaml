@@ -1,0 +1,63 @@
+# Sensor & Calibration Configuration
+sensors:
+  default_source: "recorded"  # 'recorded', 'webcam', 'tobii'
+
+  colet_v3_pupil_core:
+    manufacturer: "Pupil Labs"
+    model: "Pupil Core (Binocular)"
+    modality: "Infrared binocular eye-tracker (primary dataset: COLET v3)"
+    nominal_fs_hz: 240.0
+    coordinate_system: "Normalized [0, 1] gaze coordinates converted to translation-invariant velocity/dispersion"
+    pupil_unit: "mm (3D spherical diameter_3d — distance/angle-invariant)"
+    confidence_threshold: 0.5
+    blink_source: "Explicit Pupil Core blink detector timestamps"
+
+  pupil_labs_core:
+    manufacturer: "Pupil Labs"
+    model: "Pupil Core"
+    modality: "Infrared binocular eye-tracker (dataset)"
+    nominal_fs_hz: 249.1
+    coordinate_system: "Normalized [0, 1] screen coordinates"
+    pupil_unit: "px (arbitrary camera units; relative change/z-score used)"
+    confidence_threshold: 0.6
+
+  webcam:
+    device_index: 0
+    width: 640
+    height: 480
+    target_fps: 30
+    backend: "MediaPipe FaceLandmarker / Face Mesh (with OpenCV fallback)"
+    refine_landmarks: true
+    ear_blink_threshold: 0.21
+    ear_consec_frames: 2
+    iris_diameter_note: >
+      IMPORTANT: Standard RGB webcams CANNOT accurately measure physical pupil
+      diameter in millimeters. Iris-to-eye-width ratio and estimated relative
+      pupil proxy metrics are explicitly flagged as webcam proxies, not infrared
+      pupillometry.
+
+  tobii:
+    enabled: false
+    note: "Optional adapter stub — activates only if tobii_research SDK and Tobii hardware are present."
+
+calibration:
+  duration_sec: 10.0
+  min_samples: 30
+  method: "baseline_median_mad"
+  points_grid: [[0.1, 0.1], [0.9, 0.1], [0.5, 0.5], [0.1, 0.9], [0.9, 0.9]]
+
+saccade_fixation:
+  # I-VT (Velocity-Threshold Identification) parameters in normalized-screen-units/sec
+  # Note: for normalized [0,1] coords (~50 deg horizontal FOV), 1.0 norm_unit ~ 50 deg
+  fov_deg_horizontal: 50.0
+  fov_deg_vertical: 30.0
+  velocity_threshold_deg_s: 30.0
+  min_fixation_duration_ms: 80.0
+  min_saccade_duration_ms: 12.0
+  max_saccade_duration_ms: 150.0
+  dispersion_threshold_deg: 1.5
+
+smoothing:
+  # Dashboard cognitive load state smoothing & hysteresis to prevent flickering
+  ema_alpha: 0.25
+  hysteresis_frames: 2

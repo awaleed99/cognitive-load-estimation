@@ -1,0 +1,23 @@
+# Core scientific & ML stack (compatible with Python 3.11/3.12)
+torch==2.6.0
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.14.1
+scikit-learn==1.6.1
+joblib==1.4.2
+PyYAML==6.0.2
+
+# Computer vision & eye-tracking
+opencv-python==4.10.0.84
+mediapipe==0.10.21
+
+# Dashboard & visualization
+streamlit==1.41.1
+pyarrow==17.0.0
+plotly==5.24.1
+matplotlib==3.10.0
+
+# Testing & dataset archive decoding
+pytest==8.3.4
+h5py==3.12.1
+mat73==0.65

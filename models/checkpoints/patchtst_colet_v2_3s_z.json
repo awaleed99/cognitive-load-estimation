@@ -1,0 +1,91 @@
+{
+  "model_config": {
+    "seq_len": 150,
+    "n_channels": 9,
+    "num_classes": 3,
+    "patch_len": 20,
+    "stride": 10,
+    "d_model": 64,
+    "n_heads": 4,
+    "n_layers": 2,
+    "d_ff": 128,
+    "dropout": 0.35,
+    "attn_dropout": 0.1,
+    "head_dropout": 0.35,
+    "channel_independent": false,
+    "use_revin": false,
+    "pooling": "stats"
+  },
+  "train_config": {
+    "lr": 0.0003,
+    "weight_decay": 0.03,
+    "batch_size": 256,
+    "epochs": 35,
+    "early_stopping_patience": 8,
+    "grad_clip_norm": 1.0,
+    "loss": "weighted_ce",
+    "class_weight_power": 0.5,
+    "focal_gamma": 2.0,
+    "label_smoothing": 0.05,
+    "scheduler": "cosine",
+    "aug_noise_std": 0.08,
+    "aug_time_mask_prob": 0.2,
+    "aug_channel_drop_prob": 0.1,
+    "seed": 42,
+    "device": "auto"
+  },
+  "scaler": {
+    "method": "standard",
+    "eps": 1e-06,
+    "clip_val": 10.0,
+    "center": [
+      0.03932475853007103,
+      -0.01197243397436926,
+      0.033235064535250984,
+      -0.09129039146890515,
+      0.006990001784280073,
+      0.03668533661474858,
+      0.0019739539218627342,
+      0.0744079179922234,
+      -0.03774530013427588
+    ],
+    "scale": [
+      1.0043259723529687,
+      0.9417250322383212,
+      1.0029706681244628,
+      1.084040682436578,
+      1.0315530081097724,
+      0.9771100706615871,
+      1.0027448106862489,
+      0.2624335720354247,
+      0.9366532588549628
+    ]
+  },
+  "extra_meta": {
+    "experiment_id": "EXP-PTST-3S",
+    "label": "PatchTST Joint-Ch (3s)",
+    "tag": "v2_3s",
+    "norm_mode": "z",
+    "dataset": "COLET_v3",
+    "window_sec": 3.0,
+    "fs_hz": 50.0,
+    "loso_pooled_accuracy": 0.6899080433011291,
+    "loso_pooled_macro_f1": 0.5988096677014151,
+    "cv_mode": "loso",
+    "deploy_val_subjects": [
+      "colet-42",
+      "colet-43",
+      "colet-44",
+      "colet-45",
+      "colet-46",
+      "colet-47"
+    ],
+    "deploy_best": {
+      "best_epoch": 12,
+      "best_val_macro_f1": 0.6202939493486853,
+      "best_val_loss": 0.8378682603068657,
+      "best_val_acc": 0.6790830945558739
+    },
+    "is_synthetic": false
+  }
+}

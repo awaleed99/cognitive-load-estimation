@@ -1,0 +1,292 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\graphicspath{{../../results/figures/}}
+
+\begin{document}
+
+\title{Real-Time Cognitive Load Estimation via Eye-Tracking and Joint-Channel PatchTST Transformers}
+
+\author{
+\IEEEauthorblockN{Student S1\IEEEauthorrefmark{1}, Student S2\IEEEauthorrefmark{2}, and Student S3\IEEEauthorrefmark{3}}
+\IEEEauthorblockA{MSc Advanced AI Conclusion Projects 2026 --- Project Pack 8 (Three-Student Team)\\
+Educational Technology \& Affective Computing\\
+\IEEEauthorrefmark{1}Team Lead, Research, Dashboard \& Manuscript \quad
+\IEEEauthorrefmark{2}Data \& Eye-Tracking Engineer \quad
+\IEEEauthorrefmark{3}AI \& Machine Learning Engineer}
+}
+
+\maketitle
+
+\begin{abstract}
+Adaptive educational platforms lack non-intrusive, real-time feedback on learner cognitive overload. This paper presents an end-to-end, real-time three-class cognitive-load estimation system (\textit{Low}, \textit{Medium}, \textit{High}) driven purely by eye-tracking signals using a genuine PatchTST Transformer benchmarked against and combined with a Gradient Boosted Decision Tree (GBDT) baseline. Following verification of three open Pupil Labs Core datasets---including secondary failure diagnosis on OpenNeuro \texttt{ds007169} (18 subjects) and order-unconfounded verification on \texttt{ds007262} (18 subjects)---we conduct strict 47-fold Leave-One-Subject-Out Cross-Validation (LOSO-CV) on COLET v3 (47 participants, 188 trials, 3D spherical pupil diameter in mm, explicit blinks, and NASA-RTLX corroboration) with a zero-leakage preprocessing pipeline that removes Task-1 baseline referencing, tracker confidence shortcuts, raw gaze coordinates, and duration cues. Controlled screening ablations reveal three critical findings: (i) unsupervised per-subject normalization of \textit{all} oculomotor channels raises 1\,s GBDT accuracy from 60.2\% to 68.9\%; (ii) disabling Reversible Instance Normalization (RevIN) improves PatchTST by +5.16 percentage points (pp) accuracy and +6.35\,pp Macro-F1 by preserving tonic pupil dilation; and (iii) \textit{joint-channel} patching outperforms channel-independent patching by +3.19\,pp trial accuracy and +4.02\,pp trial Macro-F1 while reducing compute $\sim$9$\times$. In final 47-fold LOSO-CV, single-model PatchTST exceeds 70\% trial accuracy and Macro-F1 across all window lengths (\textbf{81.91\% / 77.64\%} at 1\,s; \textbf{81.38\% / 76.93\%} at 10\,s) and reaches \textbf{81.38\% / 70.98\%} on continuous streaming windows (3-seed, causal EMA $\alpha{=}0.10$). Furthermore, an untuned equal-weight \textbf{Hybrid Ensemble} ($0.5\,\text{PatchTST}_{\times 3} + 0.5\,\text{GBDT}$, 10\,s) achieves \textbf{80.75\% / 68.35\%} on isolated single windows, \textbf{82.30\% / 70.28\%} under conservative streaming causal EMA ($\alpha{=}0.25$), \textbf{83.78\% / 72.35\%} under stronger causal EMA ($\alpha{=}0.10$), and \textbf{81.91\% / 77.31\%} (AUC \textbf{0.9165}) per trial---outperforming GBDT with high statistical significance across every evaluation level (paired $t$-test $p \le 0.0071$, Wilcoxon $p \le 0.0256$). On single-thread CPU (Intel i5-1240P), FP32 PatchTST runs in \textbf{1.48\,ms} (2.47\,ms P95), dynamic INT8 compresses weights 1.65$\times$ (323.5 to 196.4\,KB), and the full end-to-end Hybrid Ensemble executes in \textbf{17.70\,ms} (22.66\,ms P95), well below the 50\,ms real-time budget.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cognitive load estimation, eye-tracking, pupillometry, PatchTST, Transformer, hybrid ensemble, affective computing, educational technology
+\end{IEEEkeywords}
+
+\section{Introduction}
+Cognitive Load Theory (CLT) establishes that effective learning depends on keeping working-memory demand within finite cognitive bounds~\cite{sweller1988cognitive}. Conventional digital learning platforms, however, deliver static pacing without real-time visibility into when a student transitions from optimal engagement to cognitive overload. Ocular physiology offers a promising, contact-free proxy: task-evoked pupillary responses (TEPRs) track attentional resource allocation~\cite{beatty1982task}, while saccade rates, fixation durations, gaze dispersion, and blink bursts shift systematically under elevated mental effort~\cite{palinko2010estimating,zagermann2016measuring,skaramagkas2023review}.
+
+Despite substantial literature, three gaps hinder practical deployment in educational software: (1) many evaluations report subject-dependent splits or leak baseline segments from low-load trials, inflating cross-subject generalization claims; (2) real-time pipelines frequently rely on hand-crafted summary statistics alone or heavy multimodal rigs (EEG/GSR) outside lightweight classroom hardware; and (3) standard time-series Transformer defaults such as Reversible Instance Normalization (RevIN) and channel independence—designed for forecasting~\cite{nie2023patchtst}—have rarely been tested critically for tonic physiological workload cues.
+
+This work addresses Project Pack 8's official objective: \textit{process eye-tracking data (pupil dilation, saccade frequency, fixation duration) to classify student cognitive load into Low, Medium, and High states in real time}. Our contributions are:
+\begin{enumerate}
+    \item A strict zero-leakage, dual-representation eye-tracking pipeline extracting 9 unsupervised subject-normalized physiological channels and 44 tabular features without Task-1 baseline referencing, confidence shortcuts, raw $(x,y)$ coordinates, or trial duration.
+    \item Empirical adaptation of PatchTST~\cite{nie2023patchtst} revealing that disabling RevIN and adopting \textit{joint-channel} temporal patching significantly improves cross-subject cognitive-load discrimination over forecasting defaults.
+    \item Rigorous 47-fold LOSO-CV evaluation on COLET v3~\cite{ktistakis2022colet} comparing GBDT, single/3-seed PatchTST, and an untuned Hybrid PatchTST+GBDT Ensemble across 1\,s, 3\,s, and 10\,s windows with paired $t$-tests, Wilcoxon signed-rank tests, and transparent reporting across isolated single windows, causal EMA streams ($\alpha{=}0.25, 0.10$), and full trials ($N{=}188$).
+    \item A real-time CPU streaming engine achieving $1.48$\,ms neural inference ($17.70$\,ms end-to-end Hybrid Ensemble, $8.61$\,ms live MediaPipe landmark tracking), integrated into a Streamlit dashboard defaulting to the Hybrid Ensemble + Causal EMA ($\alpha{=}0.25$) with explicit RGB webcam-proxy disclosure.
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Eye-Tracking Indicators of Mental Workload}
+Beatty~\cite{beatty1982task} synthesized classical evidence that TEPRs rise monotonically with processing load. Remote eye-tracking studies extended this finding to driving simulators~\cite{palinko2010estimating} and visual computing~\cite{zagermann2016measuring}. Krejtz et al.~\cite{krejtz2018microsaccades} showed pupil diameter and microsaccades discriminate arithmetic difficulty under fixed gaze, while Duchowski et al.~\cite{duchowski2020lhipa} introduced the Low/High Index of Pupillary Activity (LHIPA). More recently, Chen, Epps, and Paas~\cite{chen2023pupillometric} examined pupillometric and blink measures across four task-load dimensions in the \textit{British Journal of Educational Psychology}. (We note transparently that while the Pack 8 course catalog cites [16] as ``online learning,'' the verified publication record corresponds to~\cite{chen2023pupillometric}.) Skaramagkas et al.~\cite{skaramagkas2023review} reviewed oculomotor metrics and datasets for emotional and cognitive recognition.
+
+\subsection{Cross-Subject Workload Classification \& PatchTST}
+Cross-subject generalization remains challenging due to large inter-individual baseline differences. Appel et al.~\cite{appel2018cross} combined feature normalization with subject-similarity classifier weighting (70.4\% online, 76.8\% offline accuracy). Ktistakis et al.~\cite{ktistakis2022colet} introduced COLET (47 participants, 240\,Hz Pupil Labs Core, NASA-RTLX annotations). On sequence modeling, Nie et al.~\cite{nie2023patchtst} proposed PatchTST at ICLR 2023, segmenting multivariate series into overlapping sub-series patches to preserve local temporal semantics while reducing attention cost quadratically. Table~\ref{tab:related} contrasts prior work with our system.
+
+\begin{table*}[t]
+\centering
+\caption{Related Work Matrix for Eye-Tracking Cognitive-Load Estimation}
+\label{tab:related}
+\scriptsize
+\begin{tabular}{@{}p{2.3cm}p{2.6cm}p{2.1cm}p{2.1cm}p{1.2cm}p{2.2cm}p{1.6cm}c@{}}
+\toprule
+\textbf{Paper} & \textbf{Method} & \textbf{Sensor} & \textbf{Model} & \textbf{Classes} & \textbf{Dataset} & \textbf{Latency} & \textbf{Year} \\
+\midrule
+Palinko et al.~\cite{palinko2010estimating} & Pupil dilation change & Remote IR eye tracker & Statistical / corr. & Continuous / 2 & Driving sim. ($N{=}24$) & Offline & 2010 \\
+Zagermann et al.~\cite{zagermann2016measuring} & Fixation, saccade, pupil & Conceptual review & Descriptive model & Theoretical & Visual computing & N/A & 2016 \\
+Krejtz et al.~\cite{krejtz2018microsaccades} & Pupil + microsaccades & Desktop IR tracker & Mixed-effects stat. & 2 (easy/hard) & Arithmetic ($N{=}38$) & Offline & 2018 \\
+Appel et al.~\cite{appel2018cross} & Normalized pupil + similarity & IR eye tracker & Weighted voting & Binary/multi & Working-memory & Online (70.4\%) & 2018 \\
+Duchowski et al.~\cite{duchowski2020lhipa} & Wavelet LF/HF ratio (LHIPA) & IR eye tracker & Statistical & 2--3 levels & Counting/$n$-back/typing & Near-RT & 2020 \\
+Ktistakis et al.~\cite{ktistakis2022colet} & Pupil, gaze, fixation, blink & Pupil Core (240\,Hz) & Classical ML (RF/SVM) & 2--3 (NASA-TLX) & COLET ($N{=}47$) & Offline & 2022 \\
+Chen et al.~\cite{chen2023pupillometric} & Pupil + blink network & IR eye tracker & Network analysis & 2 per load type & 4-D task loads & Offline & 2023 \\
+Nie et al.~\cite{nie2023patchtst} & Sub-series patching + CI & Time-series bench. & PatchTST & Forecasting & ETT/Weather/etc. & N/A & 2023 \\
+\textbf{Ours (Pack 8)} & \textbf{9-ch zero-leak + 44-feat} & \textbf{Pupil Core / Webcam*} & \textbf{Joint-Ch PTST + GBDT} & \textbf{3 (L/M/H)} & \textbf{COLET v3 ($N{=}47$)} & \textbf{1.48 / 17.7\,ms} & \textbf{2026} \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}\raggedright\textit{*Webcam RGB input is supported strictly as a flagged proxy (\texttt{is\_proxy=True}); benchmark metrics use infrared Pupil Core data.}
+\end{table*}
+
+\section{Methodology}
+Fig.~\ref{fig:pipeline} illustrates the modular pipeline separating ingestion, preprocessing, feature extraction, inference, and dashboard display.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{fig1_feature_pipeline.png}
+\caption{End-to-end eye-tracking feature extraction and real-time three-class cognitive-load inference pipeline supporting both infrared Pupil Core datasets and flagged RGB webcam proxy capture.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Datasets and Verification}
+Initial verification of ``EyeTracking Heidelberg'' showed that the Heidelberg VR tea-preparation dataset focuses on daily-living VR kinematics, while Heidelberg Engineering HEYEX archives are restricted clinical OCT images. We therefore verified three open-access Pupil Labs Core eye-tracking datasets (downloading \textit{zero} EEG/ECG files to preserve Pack 8 scope), summarized in Table~\ref{tab:datasets}.
+
+\begin{table}[t]
+\centering
+\caption{Table I: Verified Open-Access Eye-Tracking Datasets}
+\label{tab:datasets}
+\scriptsize
+\begin{tabular}{@{}p{1.65cm}p{1.1cm}p{0.9cm}p{1.2cm}p{2.3cm}@{}}
+\toprule
+\textbf{Dataset} & \textbf{License} & \textbf{Subj.} & \textbf{Fs / Pupil} & \textbf{Role \& Notes} \\
+\midrule
+COLET v3~\cite{ktistakis2022colet} & CC-BY-4.0 & 47 (188 trials) & 240\,Hz / 3D mm & \textbf{Primary benchmark}; visual search + NASA-RTLX \\
+OpenNeuro \texttt{ds007169}~\cite{barras_ds007169} & CC0 & 18 QC-pass & 249.1\,Hz / 2D px & Secondary check; 4-level $n$-back; ellipse drift \\
+OpenNeuro \texttt{ds007262}~\cite{barras_ds007262} & CC0 & 18 QC-pass & $\sim$250\,Hz / 2D px & Order check; randomized arithmetic \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On \textbf{COLET v3} (Zenodo \texttt{7766785}), all 188 MATLAB v7.3 HDF5 MCOS tables (\texttt{47 subjects $\times$ 4 tasks}) were decoded into compact \texttt{.npz} files. Ground-truth 3-class labels follow task complexity—\textit{Low} (Task~1), \textit{Medium} (Task~2), and \textit{High} (Tasks~3 \& 4)—corroborated monotonically by NASA-RTLX ratings: Task~1 dur $39.81\pm13.98$\,s, blinks $3.00\pm4.52$, 3D pupil $3.45\pm0.58$\,mm, RTLX mean $19.43\pm12.14$ (mental $25.53\pm18.42$); Task~2 dur $30.08\pm9.24$\,s, blinks $2.11\pm1.17$, pupil $3.62\pm0.59$\,mm, RTLX $28.74\pm13.55$ (mental $36.06\pm23.64$); Task~3 dur $68.97\pm27.04$\,s, blinks $20.28\pm18.14$, pupil $3.71\pm0.67$\,mm, RTLX $44.97\pm15.40$ (mental $66.81\pm23.62$); Task~4 dur $59.35\pm27.08$\,s, blinks $18.70\pm20.02$, pupil $3.79\pm0.70$\,mm, RTLX $51.86\pm17.32$ (mental $72.55\pm19.83$).
+
+\subsection{Zero-Leakage Preprocessing, Features, and Windowing}
+An early internal audit caught that referencing Task~1 as a baseline would leak zero-variance signatures onto \textit{Low}. Our \texttt{v2} pipeline eliminates all shortcuts: (1) physiological gating ($[1.2, 10.0]$\,mm on COLET 3D; $[0.1, 150.0]$ on 2D), MAD velocity filtering, explicit blink masking, short-gap linear interpolation ($\le 0.5$\,s), and 50\,Hz resampling; (2) complete removal of Task-1 baseline referencing, tracker \texttt{confidence}, raw $(x,y)$ coordinates, and trial duration; and (3) unsupervised per-subject standardization $\tilde{x}_c = \mathrm{clip}((x_c - \mu_{s,c})/(\sigma_{s,c}+\epsilon), -6, 6)$ across all continuous channels using zero class labels. Table~\ref{tab:features} defines the 9 sequence channels (paired with 44 zero-leakage tabular features for GBDT derived from our 41-entry documented base feature dictionary in \texttt{src/features/extraction.py}). Sliding windows (stride $1.0$\,s, min valid fraction $0.4$) are evaluated at \textbf{1\,s} ($L{=}50$ at 50\,Hz, $N{=}8{,}847$), \textbf{3\,s} ($L{=}150$ at 50\,Hz, $N{=}8{,}591$), and \textbf{10\,s} (5:1 pooled to 10\,Hz, $L{=}100$, $N{=}7{,}380$: 1{,}425 Low, 971 Medium, 4{,}984 High).
+
+\begin{table}[t]
+\centering
+\caption{Table II: Zero-Leakage Eye-Tracking Sequence Channels ($C=9$)}
+\label{tab:features}
+\scriptsize
+\begin{tabular}{@{}p{2.2cm}p{2.6cm}p{1.2cm}p{1.5cm}@{}}
+\toprule
+\textbf{Channel} & \textbf{Mathematical Definition} & \textbf{Unit} & \textbf{Source} \\
+\midrule
+\texttt{pupil\_mm\_z} & Subj. $z$-score of 3D pupil $d_3$ & $z$-score & \texttt{diameter\_3d} \\
+\texttt{pupil\_vel\_z} & Subj. $z$ of $\mathrm{clip}(\Delta d_3/\Delta t, \pm 15)$ & $z$-score & \texttt{diameter\_3d} \\
+\texttt{gaze\_vel\_log\_z} & Subj. $z$ of $\ln(1 + v_g)$ ($v_g$: $^{\circ}$/s) & $z$-score & Gaze $(x,y)$ \\
+\texttt{gaze\_acc\_log\_z} & Subj. $z$ of $\ln(1 + |\Delta v_g/\Delta t|)$ & $z$-score & Gaze $(x,y)$ \\
+\texttt{gaze\_disp\_local\_z} & Subj. $z$ of 1\,s rolling $\sqrt{\sigma_{x^\circ}^2{+}\sigma_{y^\circ}^2}$ & $z$-score & Gaze $(x,y)$ \\
+\texttt{fix\_state\_z} & Subj. $z$ of $\mathbb{I}[\neg\text{blink} \wedge v_g{<}30^{\circ}\text{/s}]$ & $z$-score & I-VT rule \\
+\texttt{sac\_state\_z} & Subj. $z$ of $\mathbb{I}[\neg\text{blink} \wedge v_g{\ge}30^{\circ}\text{/s}]$ & $z$-score & I-VT rule \\
+\texttt{blink\_flag} & Explicit Pupil Core blink mask & $\{0,1\}$ & Blink events \\
+\texttt{blink\_z} & Subj. $z$ of causal 5\,s blink density & $z$-score & Blink events \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Joint-Channel PatchTST, GBDT, and Hybrid Ensemble}
+Our PatchTST classifier (\texttt{src/models/patchtst.py}, Fig.~\ref{fig:arch}) extracts overlapping patches via \texttt{unfold}. In our winning \textbf{Joint-Channel} configuration, all $C{=}9$ synchronized channels per patch ($P{=}20, S{=}10 \Rightarrow 9$ patches of $180$-d at 10\,s) project linearly to $d_{\text{model}}{=}64$ with learnable positional embeddings, traverse 2 Pre-LN Transformer encoder blocks (4 MHSA heads, GELU FFN $d_{\text{ff}}{=}128$, dropout $0.35$), and pool via concatenated \texttt{mean+std+max} (\texttt{stats}, $192$-d) into a 3-class linear head (\textbf{80{,}195 parameters}). Training uses square-root inverse-frequency weighted cross-entropy ($w_c \propto (N/(3N_c))^{0.5}$, label smoothing $0.05$) and training-only Gaussian jitter ($\sigma{=}0.08$), time-masking ($0.20$), and channel dropout ($0.10$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_patchtst_architecture.png}
+\caption{Winning Joint-Channel PatchTST architecture (10\,s, $L=100, C=9, P=20, S=10$, no RevIN, 2 Pre-LN encoder layers, \texttt{stats} pooling, 80{,}195 parameters) capturing synchronized cross-channel coupling across pupil, saccade, fixation, and blink streams.}
+\label{fig:arch}
+\end{figure*}
+
+We benchmark against Scikit-learn \texttt{HistGradientBoostingClassifier} (\texttt{balanced} weights, depth 6, 250 trees) on the 44 tabular features. Because PatchTST captures fine temporal dynamics with strong minority recall while GBDT excels on sharp quantile boundaries for \textit{High} load, we also evaluate an \textbf{untuned equal-weight Hybrid Ensemble}:
+\begin{equation}
+\mathbf{p}_{\text{ens}}(t) = 0.5 \cdot \frac{1}{3}\sum_{s \in \{42,43,44\}} \mathbf{p}_{\text{PTST}}^{(s)}(t) + 0.5 \cdot \mathbf{p}_{\text{GBDT}}(t),
+\end{equation}
+followed in continuous streaming mode by causal exponential moving average smoothing $\tilde{\mathbf{p}}(t) = \alpha\,\mathbf{p}_{\text{ens}}(t) + (1-\alpha)\,\tilde{\mathbf{p}}(t-1)$ ($\alpha{=}0.25$ pre-specified default; $\alpha{=}0.10$ high-smoothing option). Standard RGB webcam input via MediaPipe Face Mesh is explicitly flagged \texttt{is\_proxy=True} and never mixed into benchmark metrics.
+
+\section{Experimental Setup}
+PatchTST trained on an NVIDIA GeForce RTX 3050 Laptop GPU (4\,GB VRAM, CUDA 12.4, FP16 AMP); GBDT and latency benchmarks ran on single-thread CPU (Intel Core i5-1240P, 15.71\,GB RAM, Python 3.12.13, PyTorch 2.6.0). Architecture selection used 10-fold \texttt{GroupKFold} (\texttt{gkf10}) exclusively; authoritative evaluation uses \textbf{47-fold LOSO-CV} (inner grouped validation for early stopping, patience 8, max 35 epochs; training-fold-only scaling; zero test tuning). Table~\ref{tab:configs} lists model configurations.
+
+\begin{table}[t]
+\centering
+\caption{Table III: Final 47-Fold LOSO-CV Model Configurations}
+\label{tab:configs}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parameter} & \textbf{PatchTST Joint-Ch} & \textbf{GBDT Baseline} \\
+\midrule
+Input shape & $(L, 9)$ ($L{=}50/150/100$) & 44 tabular features \\
+Patch $(P, S)$ & $(10,5)$ [1s]; $(20,10)$ [3s, 10s] & Hist. bins (255) \\
+Backbone & $d{=}64$, 4 heads, 2 layers, $d_{\text{ff}}{=}128$ & Depth 6, 250 trees \\
+Norm / Pooling & No RevIN / \texttt{stats} (mean+std+max) & Robust train-fold \\
+Regularization & Drop 0.35, WD 0.03, Aug (0.08/0.2/0.1) & L2 1.0, min\_leaf 15 \\
+Loss / Imbal. & Weighted CE ($p{=}0.5$), smooth 0.05 & \texttt{balanced} weights \\
+Ensemble & Seeds $\{42,43,44\}$; $0.5/0.5$ w/ GBDT & $0.5$ in Hybrid Ens. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+\subsection{Main Comparison, Window Ablation, and Hybrid Ensemble}
+Tables~\ref{tab:main_comp} and~\ref{tab:per_class} and Fig.~\ref{fig:ablation} report all 47-fold LOSO-CV results.
+
+\begin{table*}[t]
+\centering
+\caption{Table IV / VII: 47-Fold LOSO-CV Model Comparison, Window Ablation, and Hybrid Ensemble on COLET v3}
+\label{tab:main_comp}
+\scriptsize
+\begin{tabular}{@{}llcrrrrrrrrc@{}}
+\toprule
+\textbf{Exp ID} & \textbf{Model} & \textbf{Win} & \textbf{Win Acc} & \textbf{Win F1} & \textbf{Win AUC} & \textbf{EMA(0.25) Acc/F1} & \textbf{EMA(0.10) Acc/F1} & \textbf{Trial Acc} & \textbf{Trial F1} & \textbf{Trial AUC} & \textbf{LOSO Win F1} \\
+\midrule
+\texttt{EXP-GBDT-1S} & GBDT Baseline & 1\,s & 68.50\% & 57.40\% & 0.8039 & 74.62\% / 62.67\% & --- & 76.06\% & 70.07\% & 0.8903 & 56.3$\pm$15.4\% \\
+\texttt{EXP-GBDT-3S} & GBDT Baseline & 3\,s & 72.59\% & 60.32\% & 0.8257 & 76.64\% / 64.42\% & --- & 73.94\% & 67.11\% & 0.8970 & 58.8$\pm$16.8\% \\
+\texttt{EXP-GBDT-10S} & GBDT Baseline & 10\,s & 79.20\% & 65.30\% & 0.8818 & 81.18\% / 67.47\% & 81.65\% / 68.13\% & 76.60\% & 69.79\% & 0.9044 & 63.5$\pm$20.5\% \\
+\midrule
+\texttt{EXP-PTST-1S} & PatchTST Joint-Ch & 1\,s & 65.37\% & 57.24\% & 0.8067 & 72.18\% / 63.15\% & --- & \textbf{81.91\%} & \textbf{77.64\%} & 0.9060 & 56.6$\pm$13.6\% \\
+\texttt{EXP-PTST-3S} & PatchTST Joint-Ch & 3\,s & 68.99\% & 59.88\% & 0.8351 & 74.30\% / 64.68\% & --- & 79.26\% & 74.49\% & 0.9087 & 59.4$\pm$15.9\% \\
+\texttt{EXP-PTST-10S} & PatchTST Joint-Ch & 10\,s & 74.81\% & 64.45\% & 0.8820 & 77.25\% / 66.84\% & 80.66\% / \textbf{70.14\%} & 81.38\% & 76.93\% & 0.9121 & 63.6$\pm$17.8\% \\
+\texttt{EXP-PTST-10S-SE3} & PatchTST 3-Seed & 10\,s & 75.91\% & 65.14\% & 0.8897 & 77.93\% / 67.10\% & 81.38\% / \textbf{70.98\%} & 81.38\% & 76.73\% & 0.9133 & 63.9$\pm$17.1\% \\
+\midrule
+\texttt{EXP-ENS-10S} & \textbf{Hybrid PTST(x3)+GBDT} & 10\,s & \textbf{80.75\%} & \textbf{68.35\%} & \textbf{0.9023} & \textbf{82.30\% / 70.28\%} & \textbf{83.78\% / 72.35\%} & \textbf{81.91\%} & \textbf{77.31\%} & \textbf{0.9165} & \textbf{67.0$\pm$20.2\%} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Table V: Per-Class Precision, Recall, and F1 (10\,s Models, LOSO-CV)}
+\label{tab:per_class}
+\scriptsize
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Level} & \textbf{Class} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+\midrule
+GBDT 10\,s & Window & Low / Med / High & 60.2/50.8/88.6 & 55.7/44.5/92.7 & 57.8/47.5/90.6 \\
+GBDT 10\,s & Trial & Low / Med / High & 63.8/72.4/83.0 & 63.8/44.7/98.9 & 63.8/55.3/90.3 \\
+PTST 10\,s & Window & Low / Med / High & 52.8/41.5/94.1 & 64.8/57.0/81.1 & 58.2/48.0/87.2 \\
+PTST 10\,s & Trial & Low / Med / High & 65.4/71.4/94.7 & 72.3/63.8/94.7 & 68.7/67.4/94.7 \\
+PTST 3-Seed & EMA 0.10 & Low / Med / High & 59.0/56.2/94.8 & 70.1/57.7/89.2 & 64.1/56.9/91.9 \\
+\midrule
+\textbf{Hybrid Ens.} & Window & Low / Med / High & 61.3/53.9/91.1 & 60.7/51.0/92.3 & \textbf{61.0/52.4/91.7} \\
+\textbf{Hybrid Ens.} & EMA 0.25 & Low / Med / High & 62.9/57.2/92.3 & 64.1/52.1/93.4 & \textbf{63.5/54.5/92.8} \\
+\textbf{Hybrid Ens.} & EMA 0.10 & Low / Med / High & 63.7/63.9/92.9 & 68.3/52.2/94.4 & \textbf{65.9/57.5/93.6} \\
+\textbf{Hybrid Ens.} & Trial & Low / Med / High & 66.7/76.3/91.9 & 72.3/61.7/96.8 & \textbf{69.4/68.2/94.3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{fig4_model_comparison.png}
+\caption{47-fold LOSO-CV model comparison, temporal-window ablation, and hybrid ensembling on COLET v3 across (a) isolated single windows, (b) streaming causal EMA ($\alpha=0.25$), and (c) trial-aggregated ($N=188$) evaluation relative to the 70\% acceptance threshold.}
+\label{fig:ablation}
+\end{figure*}
+
+\textbf{Continuous Streaming \& Trial Performance:} The Hybrid Ensemble clears both 70\% thresholds continuously under pre-specified causal EMA ($\alpha{=}0.25$: \textbf{82.30\% Acc / 70.28\% Macro-F1}) and rises to \textbf{83.78\% / 72.35\%} at $\alpha{=}0.10$. Pure PatchTST also clears 70\% on streaming windows at $\alpha{=}0.10$ (80.66\%/70.14\% single-seed; 81.38\%/70.98\% 3-seed), while GBDT stays below 70\% Macro-F1 even at $\alpha{=}0.10$ (68.13\%). At the trial level ($N{=}188$), every PatchTST window and the Hybrid Ensemble (\textbf{81.91\% / 77.31\%}, AUC \textbf{0.9165}) surpass 70\%, whereas GBDT falls short at 3\,s (67.11\%) and 10\,s (69.79\%). Tested nested class log-bias calibration yielded no gain (68.35\% single-window), confirming zero threshold overfitting.
+
+\subsection{Confusion Matrix and Screening Ablations}
+Fig.~\ref{fig:cm} illustrates why the Hybrid Ensemble resolves the single-window \textit{Medium} bottleneck: single PatchTST misclassified 456 \textit{High} windows as \textit{Medium} (41.5\% \textit{Medium} precision), whereas the Hybrid Ensemble cuts \textit{High}$\to$\textit{Medium} errors by $3.1\times$ to 146 (single-window), 108 (EMA 0.25), 57 (EMA 0.10), and \textbf{0/94} (trial). Across \texttt{gkf10} screening ablations: normalizing all 9 channels added +8.74\,pp 1\,s GBDT accuracy; disabling RevIN lifted 10\,s CI PatchTST by +5.16\,pp Acc / +6.35\,pp F1; and switching from CI to Joint-Channel patching (\texttt{V3-SQRT-NONCI}) improved trial accuracy/F1 from 75.53\%/71.77\% to 81.38\%/76.57\%.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{fig3_confusion_matrix.png}
+\caption{Row-normalized and raw-count confusion matrices for the deployed Hybrid Ensemble (\texttt{EXP-ENS-10S}) under 47-fold LOSO-CV across isolated single windows ($N=7{,}380$), streaming causal EMA ($\alpha=0.25$), and trial-aggregated ($N=188$) evaluation.}
+\label{fig:cm}
+\end{figure*}
+
+\subsection{Statistical Significance Tests ($N=47$ Subjects)}
+Comparing per-subject held-out Macro-F1 across all 47 LOSO folds ($\alpha{=}0.05$), \texttt{EXP-ENS-10S} significantly outperforms \texttt{EXP-GBDT-10S} at \textit{every} level on both paired $t$-tests and non-parametric Wilcoxon signed-rank tests:
+\begin{itemize}
+    \item \textbf{Single-Window:} $\Delta{=}+0.0350$, $t{=}4.107$, $p_t{=}0.00016$, $p_w{=}0.00063$, $d_z{=}0.599$.
+    \item \textbf{Streaming EMA ($\alpha{=}0.25$):} $\Delta{=}+0.0345$, $t{=}2.817$, $p_t{=}0.0071$, $p_w{=}0.0256$, $d_z{=}0.411$.
+    \item \textbf{Streaming EMA ($\alpha{=}0.10$):} $\Delta{=}+0.0538$, $t{=}3.277$, $p_t{=}0.0020$, $p_w{=}0.0023$, $d_z{=}0.478$.
+    \item \textbf{Trial ($N{=}188$):} $\Delta{=}+0.0922$, $t{=}3.654$, $p_t{=}0.00066$, $p_w{=}0.0022$, $d_z{=}0.533$.
+\end{itemize}
+Single-seed PatchTST also beats GBDT on trials across all windows (1\,s: $p_t{=}0.0040, p_w{=}0.0106$; 3\,s: $p_t{=}0.0425$; 10\,s: $p_t{=}0.0490$).
+
+\subsection{Secondary Datasets and CPU Latency Benchmark}
+On OpenNeuro \texttt{ds007169} (18-fold LOSO), GBDT reached 40.01\%/35.14\% (1\,s) and 42.01\%/37.51\% (3\,s) due to 2D ellipse spikes ($>10^9$\,px) and headset drift ($\eta^2{=}0.984$). On \texttt{ds007262} (randomized arithmetic), RT scaled monotonically ($1.55 \to 7.22$\,s) with inverted-U pupil response, confirming workload signal validity independent of task ordering. Table~\ref{tab:latency} shows that every single-thread CPU mode—including the full 3-seed PatchTST + GBDT Hybrid Ensemble (\textbf{17.70\,ms} end-to-end mean, \textbf{22.66\,ms} P95) and live MediaPipe landmarks (8.61\,ms)—meets the $<50$\,ms real-time requirement with $>2\times$ headroom.
+
+\begin{table}[t]
+\centering
+\caption{Table VI: Single-Thread CPU Latency Benchmark (Intel Core i5-1240P)}
+\label{tab:latency}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Pipeline Component} & \textbf{Mean (ms)} & \textbf{Med. (ms)} & \textbf{P95 (ms)} & \textbf{P99 (ms)} \\
+\midrule
+PatchTST FP32 (model only) & \textbf{1.482} & 1.319 & \textbf{2.470} & 2.929 \\
+PatchTST INT8 (model only, 1.65$\times$ comp.) & 2.411 & 2.233 & 3.797 & 4.569 \\
+PatchTST 3-Seed FP32 (model only) & 3.881 & 3.848 & 5.720 & 6.567 \\
+GBDT Baseline (cached NumPy, model only) & 10.272 & 10.554 & 12.428 & 13.988 \\
+\textbf{Hybrid Ensemble PTSTx3+GBDT (model)} & \textbf{15.537} & 15.529 & \textbf{20.460} & 22.018 \\
+Preproc $\to$ Sequence (10\,s) & 0.161 & 0.153 & 0.261 & 0.347 \\
+End-to-End FP32 (no cam) & 1.272 & 1.168 & 2.455 & 2.821 \\
+\textbf{End-to-End Hybrid Ensemble (no cam)} & \textbf{17.696} & 17.836 & \textbf{22.662} & 24.008 \\
+Eye Landmarks (MediaPipe Face Mesh) & 8.611 & 8.456 & 10.629 & 11.221 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}
+Four principles emerge: (1) \textbf{RevIN harms tonic physiological classification} by erasing sustained pupil dilation; (2) \textbf{joint-channel patching beats channel independence} because simultaneous pupil, saccade, and blink shifts encode coupled cognitive effort; (3) \textbf{sequence-plus-tree ensembling is genuinely complementary}, slashing \textit{High}$\to$\textit{Medium} false positives 3.1$\times$; and (4) \textbf{causal EMA resolves momentary glance noise} cleanly in real time.
+
+\textbf{Limitations:} (i) Without temporal smoothing, isolated single-window Macro-F1 reaches 68.35\% (below 70\% due to instantaneous Task~1--2 overlap); (ii) causal EMA introduces $\sim$4--10\,s transition lag and assumes task-boundary resets in evaluation; (iii) unsupervised per-subject $z$-scoring requires an unlabeled onboarding period rather than zero-shot cold start; (iv) COLET v3 presents Tasks~1--4 sequentially; and (v) standard RGB webcams provide iris-ratio proxies rather than millimeter infrared pupillometry. All data are de-identified open corpora (CC-BY-4.0 / CC0), and live webcam frames remain strictly local in memory.
+
+\section{Conclusion}
+Developed by a three-student team (S1--S3) for Project Pack 8, our zero-leakage eye-tracking cognitive-load system combines a Joint-Channel, RevIN-free PatchTST Transformer with a GBDT baseline and causal EMA streaming. Under 47-fold LOSO-CV on COLET v3, the Hybrid Ensemble achieves \textbf{82.30\% / 70.28\%} ($\alpha{=}0.25$) and \textbf{83.78\% / 72.35\%} ($\alpha{=}0.10$) continuous streaming accuracy/Macro-F1 and \textbf{81.91\% / 77.31\%} (AUC \textbf{0.9165}) trial-level performance while executing in \textbf{17.70\,ms} end-to-end on single-thread CPU.
+
+\section*{Acknowledgment \& AI-Use Declaration}
+Produced for MSc Advanced AI Conclusion Projects 2026 (Project Pack 8) by a three-student team (S1, S2, S3). AI-assisted engineering tooling was used for code scaffolding, debugging, experimental orchestration, and manuscript drafting under strict scientific integrity rules; all reported metrics originate exclusively from executed scripts and logged outputs.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

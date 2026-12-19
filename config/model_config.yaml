@@ -1,0 +1,48 @@
+# Model Hyperparameters Configuration — Winning Final Config (EXP-PTST-10S / EXP-PTST-1S / EXP-PTST-3S)
+patchtst:
+  # Architecture parameters (COLET v3 Joint-Channel PatchTST, 80,195 params at 10s)
+  seq_len: 100                 # 10s @ 10 Hz (pooled 5:1 from 50 Hz); 3s = 150 @ 50 Hz; 1s = 50 @ 50 Hz
+  n_channels: 9                # COLET v2 zero-leakage physiological channels
+  patch_len: 20                # 20 for 10s/3s; 10 for 1s
+  stride: 10                   # 10 for 10s/3s; 5 for 1s
+  d_model: 64                  # Transformer embedding dimension
+  n_heads: 4                   # Multi-head self-attention heads (divides d_model)
+  n_layers: 2                  # Pre-LN Transformer encoder layers
+  d_ff: 128                    # Feed-forward hidden dimension
+  dropout: 0.35                # Dropout probability
+  attn_dropout: 0.1            # Attention dropout probability
+  channel_independent: false   # Joint-channel patching beat CI by +3.19% Trial Acc / +4.02% Trial Macro-F1 (gkf10)
+  use_revin: false             # Disabled: RevIN strips tonic pupil dilation (+5.16% Acc / +6.35% F1 without RevIN)
+  pooling: "stats"             # Multi-statistic (mean + std + max) patch pooling
+  head_dropout: 0.35           # Classification head dropout
+  num_classes: 3
+
+  # Optimization parameters
+  lr: 0.0003
+  weight_decay: 0.03
+  batch_size: 256
+  epochs: 35
+  early_stopping_patience: 8
+  grad_clip_norm: 1.0
+  loss: "weighted_ce"          # Square-root inverse class-frequency weighted CE
+  class_weight_power: 0.5
+  label_smoothing: 0.05
+  scheduler: "cosine"
+
+  # Training-only stochastic regularization (applied strictly to training folds)
+  aug_noise_std: 0.08
+  aug_time_mask_prob: 0.2
+  aug_channel_drop_prob: 0.1
+
+  # Quantization / optimization
+  quantize_dynamic_int8: true
+
+gbdt:
+  implementation: "hist_gbdt"
+  max_iter: 250
+  learning_rate: 0.05
+  max_depth: 6
+  min_samples_leaf: 15
+  l2_regularization: 1.0
+  class_weight: "balanced"
+  random_state: 42

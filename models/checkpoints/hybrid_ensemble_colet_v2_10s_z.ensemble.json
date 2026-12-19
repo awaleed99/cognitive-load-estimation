@@ -1,0 +1,29 @@
+{
+  "ensemble_id": "EXP-ENS-10S",
+  "name": "Hybrid Ensemble: PatchTST(3-seed) + GBDT (10s)",
+  "window_sec": 10.0,
+  "fs_hz": 10.0,
+  "patchtst_checkpoints": [
+    "patchtst_colet_v2_10s_z.pt",
+    "patchtst_colet_v2_10s_z_s43.pt",
+    "patchtst_colet_v2_10s_z_s44.pt"
+  ],
+  "gbdt_checkpoint": "gbdt_colet_v2_10s_z.joblib",
+  "patchtst_weight": 0.5,
+  "gbdt_weight": 0.5,
+  "recommended_ema_alpha": 0.1,
+  "conservative_ema_alpha": 0.25,
+  "extra_meta": {
+    "window_sec": 10.0,
+    "loso_pooled_accuracy": 0.8074525745257453,
+    "loso_pooled_macro_f1": 0.6835023016801866,
+    "loso_ema025_accuracy": 0.8230352303523035,
+    "loso_ema025_macro_f1": 0.702813533821767,
+    "loso_ema010_accuracy": 0.8378048780487805,
+    "loso_ema010_macro_f1": 0.7235078381188805,
+    "loso_trial_accuracy": 0.8191489361702128,
+    "loso_trial_macro_f1": 0.7730785578480098,
+    "loso_trial_auc": 0.9164528947236055,
+    "is_synthetic": false
+  }
+}

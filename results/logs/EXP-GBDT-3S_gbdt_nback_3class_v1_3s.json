@@ -1,0 +1,28 @@
+{
+  "experiment_id": "EXP-GBDT-3S",
+  "run_name": "gbdt_nback_3class_v1_3s",
+  "started_at": "2026-12-18T16:55:35.514944+00:00",
+  "finished_at": "2026-12-18T16:58:30.025255+00:00",
+  "config": {
+    "gbdt": {
+      "implementation": "hist_gbdt",
+      "max_iter": 250,
+      "learning_rate": 0.05,
+      "max_depth": 6,
+      "min_samples_leaf": 20,
+      "l2_regularization": 1.0,
+      "class_weight": "balanced",
+      "random_state": 42
+    },
+    "tag": "nback_3class_v1_3s",
+    "dataset": "openneuro_ds007169"
+  },
+  "summary": {
+    "pooled_accuracy": 0.42007206257140345,
+    "pooled_macro_f1": 0.37514875123703356,
+    "cv_mean_accuracy": 0.4222473871568593,
+    "cv_mean_macro_f1": 0.3142453057502005,
+    "checkpoint": "D:\\Antigravity\\cognitive-load-estimation\\models\\checkpoints\\gbdt_nback_3class_v1_3s.joblib"
+  },
+  "history": []
+}

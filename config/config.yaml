@@ -1,0 +1,75 @@
+# Main Project Configuration — Real-Time Cognitive Load Estimation (Pack 8)
+project:
+  name: "Real-Time Cognitive Load Estimation via Eye-Tracking and Transformers"
+  pack: "Project Pack 8 — MSc Advanced AI Conclusion Projects 2026"
+  team_size: 3
+  seed: 42
+  class_names: ["Low", "Medium", "High"]
+  num_classes: 3
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  features_dir: "data/features"
+  checkpoints_dir: "models/checkpoints"
+  model_configs_dir: "models/configs"
+  figures_dir: "results/figures"
+  tables_dir: "results/tables"
+  logs_dir: "results/logs"
+  reports_dir: "reports"
+
+primary_dataset:
+  name: "COLET_v3"
+  doi: "10.1016/j.cmpb.2022.106989"
+  zenodo_id: "7766785"
+  license: "CC-BY-4.0"
+  processed_dir: "data/processed/colet"
+  raw_fs_hz: 240.0
+  target_fs_hz: 50.0
+  downsampled_10s_fs_hz: 10.0
+  n_subjects: 47
+  n_trials: 188
+  class_mapping_mode: "task_3class"  # Task 1 = Low (0), Task 2 = Medium (1), Tasks 3 & 4 = High (2)
+
+dataset:
+  name: "openneuro_ds007169"
+  doi: "10.18112/openneuro.ds007169.v1.0.5"
+  license: "CC0"
+  root: "data/raw/ds007169"
+  role: "secondary_comparison"
+  target_fs_hz: 50  # Resampled uniform rate for PatchTST sequences (raw ~249 Hz Pupil Core)
+  raw_fs_hz: 249.1
+  min_confidence: 0.6
+  class_mapping_mode: "nback_3class_v1"
+  include_tutorial: false
+
+windowing:
+  primary_window_sec: 10.0
+  ablation_windows_sec: [1.0, 3.0, 10.0]
+  stride_sec: 1.0
+  subwindow_hz: 10
+  min_valid_fraction: 0.4
+
+preprocessing:
+  blink_confidence_threshold: 0.6
+  pupil_velocity_mad_multiplier: 5.0
+  max_interp_gap_sec: 0.5
+  savgol_window_sec: 0.1
+  savgol_polyorder: 2
+  subject_baseline_norm: true  # Causal baseline/calibration normalization per subject (uses fixation baseline only — zero test label leakage!)
+  scaling: "robust_standard"   # Fitted strictly on training fold
+
+evaluation:
+  cv_scheme: "loso"
+  min_accuracy: 0.70
+  min_macro_f1: 0.70
+  latency_target_ms: 50.0
+  latency_fallback_ms: 100.0
+  latency_warmup_runs: 50
+  latency_timed_runs: 500
+  alpha: 0.05
+
+tracking:
+  use_wandb: false  # Enabled automatically only if WANDB_API_KEY env var is set
+  wandb_project: "cognitive-load-pack8"
+  local_log_dir: "results/logs"
