@@ -414,7 +414,7 @@ def main() -> None:
         """
         <div class="hero-banner">
           <div class="hero-title">Real-Time Cognitive Load Estimation via Eye-Tracking &amp; PatchTST</div>
-          <div class="hero-sub">Project Pack 8 — MSc Advanced AI Conclusion 2026 &nbsp;|&nbsp; Team: Abdel Rahman Waleed El Mikaati (S1) · Abdallah Salah (S2) · Abdallah Osama El Khateeb (S3)</div>
+          <div class="hero-sub">MSc in Advanced AI (2026) &nbsp;|&nbsp; Abdel Rahman Waleed El Mikaati · Abdallah Salah · Abdallah Osama El Khateeb</div>
           <div class="badge-row">
             <span class="pill">COLET v3 (CC-BY-4.0, 47 Subjects, 3D Pupil)</span>
             <span class="pill">Hybrid PatchTST(x3) + GBDT Ensemble</span>

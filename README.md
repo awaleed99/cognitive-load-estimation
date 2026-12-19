@@ -1,10 +1,10 @@
 # Real-Time Cognitive Load Estimation via Eye-Tracking and Transformers
 
-**MSc Advanced AI Conclusion Projects 2026 — Project Pack 8**  
-**Domain:** Educational Technology / Affective Computing  
-**Team Size:** 3 Students — **Abdel Rahman Waleed El Mikaati** (`S1`) · **Abdallah Salah** (`S2`) · **Abdallah Osama El Khateeb** (`S3`) *(overriding the catalog's default 4-student assumption)*.
+**MSc in Advanced Artificial Intelligence — Conclusion Project (2026)**  
+**Domain:** Educational Technology & Affective Computing  
+**Authors:** Abdel Rahman Waleed El Mikaati · Abdallah Salah · Abdallah Osama El Khateeb
 
-> **Official Objective:** Process eye-tracking data (pupil dilation, saccade frequency, fixation duration) to classify student cognitive load into **Low**, **Medium**, and **High** states in real time.
+Non-intrusive, real-time three-class cognitive-load estimation (**Low**, **Medium**, **High**) from eye-tracking streams (pupil dilation, saccade rate, fixation duration, gaze dispersion, and blinks) using a physiology-adapted **Joint-Channel PatchTST Transformer**, a **HistGBDT** baseline, and an interactive **Streamlit** dashboard.
 
 ---
 
@@ -96,10 +96,10 @@ docker run -p 8501:8501 cognitive-load-pack8
 
 ---
 
-## Team Roles (3 Students Only)
+## Team Contributions
 
-| Student | Name | Role | Primary Responsibilities | Backup |
-|---|---|---|---|---|
-| **S1** | **Abdel Rahman Waleed El Mikaati** | Team Lead, Research & Manuscript Lead | Coordination, ADRs, literature review, IEEE manuscript, dashboard UI/UX, final defense | S3 |
-| **S2** | **Abdallah Salah** | Data & Eye-Tracking Engineer | Dataset verification, preprocessing, blink/artifact handling, feature extraction, webcam/calibration, privacy docs | S1 |
-| **S3** | **Abdallah Osama El Khateeb** | AI & Machine Learning Engineer | GBDT baseline, PatchTST implementation, training/tuning, LOSO-CV, ablations, quantization, latency benchmark | S2 |
+| Member | Role | Main Responsibilities |
+|---|---|---|
+| **Abdel Rahman Waleed El Mikaati** | Team Lead, Research & Dashboard | Project coordination, literature review, IEEE manuscript, Streamlit dashboard, defense presentation |
+| **Abdallah Salah** | Data & Eye-Tracking Pipeline | Dataset audits, HDF5 decoding, blink & artifact cleaning, feature extraction, webcam calibration & privacy |
+| **Abdallah Osama El Khateeb** | Machine Learning & Evaluation | GBDT baseline, Joint-Channel PatchTST, 47-fold LOSO-CV, ablations, Hybrid Ensemble, INT8 & CPU latency |
