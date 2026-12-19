@@ -3,6 +3,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{multirow}
 \usepackage{url}
 \usepackage{hyperref}
@@ -15,12 +16,12 @@
 \title{Real-Time Cognitive Load Estimation via Eye-Tracking and Joint-Channel PatchTST Transformers}
 
 \author{
-\IEEEauthorblockN{Student S1\IEEEauthorrefmark{1}, Student S2\IEEEauthorrefmark{2}, and Student S3\IEEEauthorrefmark{3}}
+\IEEEauthorblockN{Abdel Rahman Waleed El Mikaati\IEEEauthorrefmark{1}, Abdallah Salah\IEEEauthorrefmark{2}, and Abdallah Osama El Khateeb\IEEEauthorrefmark{3}}
 \IEEEauthorblockA{MSc Advanced AI Conclusion Projects 2026 --- Project Pack 8 (Three-Student Team)\\
 Educational Technology \& Affective Computing\\
-\IEEEauthorrefmark{1}Team Lead, Research, Dashboard \& Manuscript \quad
-\IEEEauthorrefmark{2}Data \& Eye-Tracking Engineer \quad
-\IEEEauthorrefmark{3}AI \& Machine Learning Engineer}
+\IEEEauthorrefmark{1}S1: Team Lead, Research, Dashboard \& Manuscript \quad
+\IEEEauthorrefmark{2}S2: Data \& Eye-Tracking Engineer\\
+\IEEEauthorrefmark{3}S3: AI \& Machine Learning Engineer}
 }
 
 \maketitle
@@ -58,7 +59,8 @@ Cross-subject generalization remains challenging due to large inter-individual b
 \caption{Related Work Matrix for Eye-Tracking Cognitive-Load Estimation}
 \label{tab:related}
 \scriptsize
-\begin{tabular}{@{}p{2.3cm}p{2.6cm}p{2.1cm}p{2.1cm}p{1.2cm}p{2.2cm}p{1.6cm}c@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.6cm}c@{}}
 \toprule
 \textbf{Paper} & \textbf{Method} & \textbf{Sensor} & \textbf{Model} & \textbf{Classes} & \textbf{Dataset} & \textbf{Latency} & \textbf{Year} \\
 \midrule
@@ -72,7 +74,8 @@ Chen et al.~\cite{chen2023pupillometric} & Pupil + blink network & IR eye tracke
 Nie et al.~\cite{nie2023patchtst} & Sub-series patching + CI & Time-series bench. & PatchTST & Forecasting & ETT/Weather/etc. & N/A & 2023 \\
 \textbf{Ours (Pack 8)} & \textbf{9-ch zero-leak + 44-feat} & \textbf{Pupil Core / Webcam*} & \textbf{Joint-Ch PTST + GBDT} & \textbf{3 (L/M/H)} & \textbf{COLET v3 ($N{=}47$)} & \textbf{1.48 / 17.7\,ms} & \textbf{2026} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \par\vspace{2pt}\raggedright\textit{*Webcam RGB input is supported strictly as a flagged proxy (\texttt{is\_proxy=True}); benchmark metrics use infrared Pupil Core data.}
 \end{table*}
 
@@ -91,10 +94,11 @@ Initial verification of ``EyeTracking Heidelberg'' showed that the Heidelberg VR
 
 \begin{table}[t]
 \centering
-\caption{Table I: Verified Open-Access Eye-Tracking Datasets}
+\caption{Verified Open-Access Eye-Tracking Datasets}
 \label{tab:datasets}
 \scriptsize
-\begin{tabular}{@{}p{1.65cm}p{1.1cm}p{0.9cm}p{1.2cm}p{2.3cm}@{}}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.65cm}p{1.05cm}p{0.9cm}p{1.2cm}>{\raggedright\arraybackslash}p{2.25cm}@{}}
 \toprule
 \textbf{Dataset} & \textbf{License} & \textbf{Subj.} & \textbf{Fs / Pupil} & \textbf{Role \& Notes} \\
 \midrule
@@ -102,7 +106,8 @@ COLET v3~\cite{ktistakis2022colet} & CC-BY-4.0 & 47 (188 trials) & 240\,Hz / 3D 
 OpenNeuro \texttt{ds007169}~\cite{barras_ds007169} & CC0 & 18 QC-pass & 249.1\,Hz / 2D px & Secondary check; 4-level $n$-back; ellipse drift \\
 OpenNeuro \texttt{ds007262}~\cite{barras_ds007262} & CC0 & 18 QC-pass & $\sim$250\,Hz / 2D px & Order check; randomized arithmetic \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 On \textbf{COLET v3} (Zenodo \texttt{7766785}), all 188 MATLAB v7.3 HDF5 MCOS tables (\texttt{47 subjects $\times$ 4 tasks}) were decoded into compact \texttt{.npz} files. Ground-truth 3-class labels follow task complexity—\textit{Low} (Task~1), \textit{Medium} (Task~2), and \textit{High} (Tasks~3 \& 4)—corroborated monotonically by NASA-RTLX ratings: Task~1 dur $39.81\pm13.98$\,s, blinks $3.00\pm4.52$, 3D pupil $3.45\pm0.58$\,mm, RTLX mean $19.43\pm12.14$ (mental $25.53\pm18.42$); Task~2 dur $30.08\pm9.24$\,s, blinks $2.11\pm1.17$, pupil $3.62\pm0.59$\,mm, RTLX $28.74\pm13.55$ (mental $36.06\pm23.64$); Task~3 dur $68.97\pm27.04$\,s, blinks $20.28\pm18.14$, pupil $3.71\pm0.67$\,mm, RTLX $44.97\pm15.40$ (mental $66.81\pm23.62$); Task~4 dur $59.35\pm27.08$\,s, blinks $18.70\pm20.02$, pupil $3.79\pm0.70$\,mm, RTLX $51.86\pm17.32$ (mental $72.55\pm19.83$).
@@ -112,10 +117,11 @@ An early internal audit caught that referencing Task~1 as a baseline would leak 
 
 \begin{table}[t]
 \centering
-\caption{Table II: Zero-Leakage Eye-Tracking Sequence Channels ($C=9$)}
+\caption{Zero-Leakage Eye-Tracking Sequence Channels ($C=9$)}
 \label{tab:features}
 \scriptsize
-\begin{tabular}{@{}p{2.2cm}p{2.6cm}p{1.2cm}p{1.5cm}@{}}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}p{2.15cm}p{2.55cm}p{1.1cm}p{1.45cm}@{}}
 \toprule
 \textbf{Channel} & \textbf{Mathematical Definition} & \textbf{Unit} & \textbf{Source} \\
 \midrule
@@ -129,7 +135,8 @@ An early internal audit caught that referencing Task~1 as a baseline would leak 
 \texttt{blink\_flag} & Explicit Pupil Core blink mask & $\{0,1\}$ & Blink events \\
 \texttt{blink\_z} & Subj. $z$ of causal 5\,s blink density & $z$-score & Blink events \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \subsection{Joint-Channel PatchTST, GBDT, and Hybrid Ensemble}
@@ -153,9 +160,10 @@ PatchTST trained on an NVIDIA GeForce RTX 3050 Laptop GPU (4\,GB VRAM, CUDA 12.4
 
 \begin{table}[t]
 \centering
-\caption{Table III: Final 47-Fold LOSO-CV Model Configurations}
+\caption{Final 47-Fold LOSO-CV Model Configurations}
 \label{tab:configs}
 \scriptsize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lll@{}}
 \toprule
 \textbf{Parameter} & \textbf{PatchTST Joint-Ch} & \textbf{GBDT Baseline} \\
@@ -168,7 +176,8 @@ Regularization & Drop 0.35, WD 0.03, Aug (0.08/0.2/0.1) & L2 1.0, min\_leaf 15 \
 Loss / Imbal. & Weighted CE ($p{=}0.5$), smooth 0.05 & \texttt{balanced} weights \\
 Ensemble & Seeds $\{42,43,44\}$; $0.5/0.5$ w/ GBDT & $0.5$ in Hybrid Ens. \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \section{Results}
@@ -177,9 +186,10 @@ Tables~\ref{tab:main_comp} and~\ref{tab:per_class} and Fig.~\ref{fig:ablation} r
 
 \begin{table*}[t]
 \centering
-\caption{Table IV / VII: 47-Fold LOSO-CV Model Comparison, Window Ablation, and Hybrid Ensemble on COLET v3}
+\caption{47-Fold LOSO-CV Model Comparison, Window Ablation, and Hybrid Ensemble on COLET v3}
 \label{tab:main_comp}
 \scriptsize
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llcrrrrrrrrc@{}}
 \toprule
 \textbf{Exp ID} & \textbf{Model} & \textbf{Win} & \textbf{Win Acc} & \textbf{Win F1} & \textbf{Win AUC} & \textbf{EMA(0.25) Acc/F1} & \textbf{EMA(0.10) Acc/F1} & \textbf{Trial Acc} & \textbf{Trial F1} & \textbf{Trial AUC} & \textbf{LOSO Win F1} \\
@@ -195,14 +205,16 @@ Tables~\ref{tab:main_comp} and~\ref{tab:per_class} and Fig.~\ref{fig:ablation} r
 \midrule
 \texttt{EXP-ENS-10S} & \textbf{Hybrid PTST(x3)+GBDT} & 10\,s & \textbf{80.75\%} & \textbf{68.35\%} & \textbf{0.9023} & \textbf{82.30\% / 70.28\%} & \textbf{83.78\% / 72.35\%} & \textbf{81.91\%} & \textbf{77.31\%} & \textbf{0.9165} & \textbf{67.0$\pm$20.2\%} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
 \begin{table}[t]
 \centering
-\caption{Table V: Per-Class Precision, Recall, and F1 (10\,s Models, LOSO-CV)}
+\caption{Per-Class Precision, Recall, and F1 (10\,s Models, LOSO-CV)}
 \label{tab:per_class}
 \scriptsize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lllrrr@{}}
 \toprule
 \textbf{Model} & \textbf{Level} & \textbf{Class} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
@@ -218,8 +230,16 @@ PTST 3-Seed & EMA 0.10 & Low / Med / High & 59.0/56.2/94.8 & 70.1/57.7/89.2 & 64
 \textbf{Hybrid Ens.} & EMA 0.10 & Low / Med / High & 63.7/63.9/92.9 & 68.3/52.2/94.4 & \textbf{65.9/57.5/93.6} \\
 \textbf{Hybrid Ens.} & Trial & Low / Med / High & 66.7/76.3/91.9 & 72.3/61.7/96.8 & \textbf{69.4/68.2/94.3} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{fig3_confusion_matrix.png}
+\caption{Row-normalized and raw-count confusion matrices for the deployed Hybrid Ensemble (\texttt{EXP-ENS-10S}) under 47-fold LOSO-CV across isolated single windows ($N=7{,}380$), streaming causal EMA ($\alpha=0.25$), and trial-aggregated ($N=188$) evaluation.}
+\label{fig:cm}
+\end{figure*}
 
 \begin{figure*}[t]
 \centering
@@ -232,13 +252,6 @@ PTST 3-Seed & EMA 0.10 & Low / Med / High & 59.0/56.2/94.8 & 70.1/57.7/89.2 & 64
 
 \subsection{Confusion Matrix and Screening Ablations}
 Fig.~\ref{fig:cm} illustrates why the Hybrid Ensemble resolves the single-window \textit{Medium} bottleneck: single PatchTST misclassified 456 \textit{High} windows as \textit{Medium} (41.5\% \textit{Medium} precision), whereas the Hybrid Ensemble cuts \textit{High}$\to$\textit{Medium} errors by $3.1\times$ to 146 (single-window), 108 (EMA 0.25), 57 (EMA 0.10), and \textbf{0/94} (trial). Across \texttt{gkf10} screening ablations: normalizing all 9 channels added +8.74\,pp 1\,s GBDT accuracy; disabling RevIN lifted 10\,s CI PatchTST by +5.16\,pp Acc / +6.35\,pp F1; and switching from CI to Joint-Channel patching (\texttt{V3-SQRT-NONCI}) improved trial accuracy/F1 from 75.53\%/71.77\% to 81.38\%/76.57\%.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.97\textwidth]{fig3_confusion_matrix.png}
-\caption{Row-normalized and raw-count confusion matrices for the deployed Hybrid Ensemble (\texttt{EXP-ENS-10S}) under 47-fold LOSO-CV across isolated single windows ($N=7{,}380$), streaming causal EMA ($\alpha=0.25$), and trial-aggregated ($N=188$) evaluation.}
-\label{fig:cm}
-\end{figure*}
 
 \subsection{Statistical Significance Tests ($N=47$ Subjects)}
 Comparing per-subject held-out Macro-F1 across all 47 LOSO folds ($\alpha{=}0.05$), \texttt{EXP-ENS-10S} significantly outperforms \texttt{EXP-GBDT-10S} at \textit{every} level on both paired $t$-tests and non-parametric Wilcoxon signed-rank tests:
@@ -255,9 +268,10 @@ On OpenNeuro \texttt{ds007169} (18-fold LOSO), GBDT reached 40.01\%/35.14\% (1\,
 
 \begin{table}[t]
 \centering
-\caption{Table VI: Single-Thread CPU Latency Benchmark (Intel Core i5-1240P)}
+\caption{Single-Thread CPU Latency Benchmark (Intel Core i5-1240P)}
 \label{tab:latency}
 \scriptsize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 \textbf{Pipeline Component} & \textbf{Mean (ms)} & \textbf{Med. (ms)} & \textbf{P95 (ms)} & \textbf{P99 (ms)} \\
@@ -272,7 +286,8 @@ End-to-End FP32 (no cam) & 1.272 & 1.168 & 2.455 & 2.821 \\
 \textbf{End-to-End Hybrid Ensemble (no cam)} & \textbf{17.696} & 17.836 & \textbf{22.662} & 24.008 \\
 Eye Landmarks (MediaPipe Face Mesh) & 8.611 & 8.456 & 10.629 & 11.221 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \section{Discussion and Limitations}
@@ -281,10 +296,10 @@ Four principles emerge: (1) \textbf{RevIN harms tonic physiological classificati
 \textbf{Limitations:} (i) Without temporal smoothing, isolated single-window Macro-F1 reaches 68.35\% (below 70\% due to instantaneous Task~1--2 overlap); (ii) causal EMA introduces $\sim$4--10\,s transition lag and assumes task-boundary resets in evaluation; (iii) unsupervised per-subject $z$-scoring requires an unlabeled onboarding period rather than zero-shot cold start; (iv) COLET v3 presents Tasks~1--4 sequentially; and (v) standard RGB webcams provide iris-ratio proxies rather than millimeter infrared pupillometry. All data are de-identified open corpora (CC-BY-4.0 / CC0), and live webcam frames remain strictly local in memory.
 
 \section{Conclusion}
-Developed by a three-student team (S1--S3) for Project Pack 8, our zero-leakage eye-tracking cognitive-load system combines a Joint-Channel, RevIN-free PatchTST Transformer with a GBDT baseline and causal EMA streaming. Under 47-fold LOSO-CV on COLET v3, the Hybrid Ensemble achieves \textbf{82.30\% / 70.28\%} ($\alpha{=}0.25$) and \textbf{83.78\% / 72.35\%} ($\alpha{=}0.10$) continuous streaming accuracy/Macro-F1 and \textbf{81.91\% / 77.31\%} (AUC \textbf{0.9165}) trial-level performance while executing in \textbf{17.70\,ms} end-to-end on single-thread CPU.
+Developed by a three-student team (Abdel Rahman Waleed El Mikaati [S1], Abdallah Salah [S2], and Abdallah Osama El Khateeb [S3]) for Project Pack 8, our zero-leakage eye-tracking cognitive-load system combines a Joint-Channel, RevIN-free PatchTST Transformer with a GBDT baseline and causal EMA streaming. Under 47-fold LOSO-CV on COLET v3, the Hybrid Ensemble achieves \textbf{82.30\% / 70.28\%} ($\alpha{=}0.25$) and \textbf{83.78\% / 72.35\%} ($\alpha{=}0.10$) continuous streaming accuracy/Macro-F1 and \textbf{81.91\% / 77.31\%} (AUC \textbf{0.9165}) trial-level performance while executing in \textbf{17.70\,ms} end-to-end on single-thread CPU.
 
 \section*{Acknowledgment \& AI-Use Declaration}
-Produced for MSc Advanced AI Conclusion Projects 2026 (Project Pack 8) by a three-student team (S1, S2, S3). AI-assisted engineering tooling was used for code scaffolding, debugging, experimental orchestration, and manuscript drafting under strict scientific integrity rules; all reported metrics originate exclusively from executed scripts and logged outputs.
+Produced for MSc Advanced AI Conclusion Projects 2026 (Project Pack 8) by Abdel Rahman Waleed El Mikaati (S1), Abdallah Salah (S2), and Abdallah Osama El Khateeb (S3). AI-assisted engineering tooling was used for code scaffolding, debugging, experimental orchestration, and manuscript drafting under strict scientific integrity rules; all reported metrics originate exclusively from executed scripts and logged outputs.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

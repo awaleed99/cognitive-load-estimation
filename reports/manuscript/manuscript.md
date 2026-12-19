@@ -1,6 +1,7 @@
 # Real-Time Cognitive Load Estimation via Eye-Tracking and Joint-Channel PatchTST Transformers
 
-*(Markdown companion to [manuscript.tex](manuscript.tex) and [references.bib](references.bib) — Project Pack 8, MSc Advanced AI Conclusion Projects 2026, 3-Student Team: `S1`, `S2`, `S3`)*
+*(Markdown companion to [manuscript.tex](manuscript.tex), [manuscript.pdf](manuscript.pdf), and [references.bib](references.bib) — Project Pack 8, MSc Advanced AI Conclusion Projects 2026)*  
+**Authors (3-Student Team):** **Abdel Rahman Waleed El Mikaati** (`S1`, Team Lead, Research, Dashboard & Manuscript) · **Abdallah Salah** (`S2`, Data & Eye-Tracking Engineer) · **Abdallah Osama El Khateeb** (`S3`, AI & Machine Learning Engineer)
 
 ---
 

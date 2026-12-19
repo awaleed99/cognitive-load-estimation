@@ -5,7 +5,7 @@
 
 **Domain:** Educational Technology / Affective Computing  
 **Course:** MSc Advanced AI Conclusion Projects 2026  
-**Team Size:** 3 Students (`S1`, `S2`, `S3`) — overriding the catalog's default 4-student assumption.
+**Team Size:** 3 Students (`S1`: Abdel Rahman Waleed El Mikaati · `S2`: Abdallah Salah · `S3`: Abdallah Osama El Khateeb) — overriding the catalog's default 4-student assumption.
 
 ## 1. Problem Statement
 Existing educational platforms deliver a one-size-fits-all pace because they lack real-time feedback on student cognitive overload—the mental strain that rises when a task exceeds working-memory capacity (Sweller, 1988). Learners silently disengage before performance drops become visible. Non-intrusive eye-tracking signals offer a continuous physiological proxy for mental workload without wearable EEG/GSR rigs.
@@ -31,8 +31,8 @@ Existing educational platforms deliver a one-size-fits-all pace because they lac
 
 ## 5. Team Allocation (3 Students Only)
 
-| Student | Role | Primary Responsibilities | Backup |
-|---|---|---|---|
-| **S1** | Team Lead, Research & Manuscript Lead | Project coordination, ADRs, literature review, IEEE manuscript, dashboard UI/UX, defense | S3 |
-| **S2** | Data & Eye-Tracking Engineer | Dataset verification, preprocessing, blink handling, calibration, sensor/webcam pipeline, privacy docs | S1 |
-| **S3** | AI & Machine Learning Engineer | GBDT baseline, PatchTST implementation, training/tuning, LOSO-CV, ablations, quantization, latency benchmark | S2 |
+| Student | Name | Role | Primary Responsibilities | Backup |
+|---|---|---|---|---|
+| **S1** | **Abdel Rahman Waleed El Mikaati** | Team Lead, Research & Manuscript Lead | Project coordination, ADRs, literature review, IEEE manuscript, dashboard UI/UX, defense | S3 |
+| **S2** | **Abdallah Salah** | Data & Eye-Tracking Engineer | Dataset verification, preprocessing, blink handling, calibration, sensor/webcam pipeline, privacy docs | S1 |
+| **S3** | **Abdallah Osama El Khateeb** | AI & Machine Learning Engineer | GBDT baseline, PatchTST implementation, training/tuning, LOSO-CV, ablations, quantization, latency benchmark | S2 |

@@ -3,6 +3,10 @@ project:
   name: "Real-Time Cognitive Load Estimation via Eye-Tracking and Transformers"
   pack: "Project Pack 8 — MSc Advanced AI Conclusion Projects 2026"
   team_size: 3
+  team_members:
+    S1: "Abdel Rahman Waleed El Mikaati (Team Lead, Research, Dashboard & Manuscript)"
+    S2: "Abdallah Salah (Data & Eye-Tracking Engineer)"
+    S3: "Abdallah Osama El Khateeb (AI & Machine Learning Engineer)"
   seed: 42
   class_names: ["Low", "Medium", "High"]
   num_classes: 3

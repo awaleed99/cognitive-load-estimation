@@ -3,7 +3,7 @@
 **Title:** Real-Time Cognitive Load Estimation via Eye-Tracking and Transformers  
 **Primary Benchmark:** COLET v3 (Ktistakis et al., 2022, CC-BY-4.0, Zenodo `7766785`, N = 47 subjects, 188 trials)  
 **Evaluation Protocol:** Strict 47-fold Leave-One-Subject-Out Cross-Validation (LOSO-CV), zero Task-1 baseline leakage, grouped inner validation for early stopping, training-fold-only scaling, and fixed untuned ensemble weights  
-**Team Structure:** 3 Students (`S1`, `S2`, `S3`) — overriding the catalog's default 4-student assumption
+**Team Structure:** 3 Students (`S1`: Abdel Rahman Waleed El Mikaati · `S2`: Abdallah Salah · `S3`: Abdallah Osama El Khateeb) — overriding the catalog's default 4-student assumption
 
 ---
 

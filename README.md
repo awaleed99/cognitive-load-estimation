@@ -2,7 +2,7 @@
 
 **MSc Advanced AI Conclusion Projects 2026 — Project Pack 8**  
 **Domain:** Educational Technology / Affective Computing  
-**Team Size:** 3 Students (`S1`, `S2`, `S3`) — overriding the catalog's default 4-student assumption.
+**Team Size:** 3 Students — **Abdel Rahman Waleed El Mikaati** (`S1`) · **Abdallah Salah** (`S2`) · **Abdallah Osama El Khateeb** (`S3`) *(overriding the catalog's default 4-student assumption)*.
 
 > **Official Objective:** Process eye-tracking data (pupil dilation, saccade frequency, fixation duration) to classify student cognitive load into **Low**, **Medium**, and **High** states in real time.
 
@@ -89,15 +89,17 @@ docker run -p 8501:8501 cognitive-load-pack8
 - [reports/dataset_plan.md](reports/dataset_plan.md) — Heidelberg check, COLET v3, `ds007169`, `ds007262`, ethics
 - [reports/evaluation_report.md](reports/evaluation_report.md) — Full LOSO-CV metrics, ensemble analysis, ablations, latency
 - [reports/risk_register_and_team.md](reports/risk_register_and_team.md) — Risk register & 3-student roles (`S1–S3`)
-- [reports/manuscript/manuscript.tex](reports/manuscript/manuscript.tex) — IEEEtran two-column manuscript (`manuscript.md` + `references.bib`)
+- [reports/manuscript/manuscript.pdf](reports/manuscript/manuscript.pdf) — Compiled two-column IEEEtran PDF paper ([manuscript.tex](reports/manuscript/manuscript.tex), [manuscript.md](reports/manuscript/manuscript.md), [references.bib](reports/manuscript/references.bib))
+- [reports/defense_presentation.pptx](reports/defense_presentation.pptx) — 14-slide 16:9 MSc Defense PowerPoint deck with embedded figures & speaker notes
+- [reports/defense_guide_and_qa.md](reports/defense_guide_and_qa.md) — Speaking schedule, live demo script & supervisor Q&A cheat-sheet
 - [data/README.md](data/README.md) — Dataset provenance & privacy notes
 
 ---
 
 ## Team Roles (3 Students Only)
 
-| Student | Role | Primary Responsibilities | Backup |
-|---|---|---|---|
-| **S1** | Team Lead, Research & Manuscript Lead | Coordination, ADRs, literature review, IEEE manuscript, dashboard UI/UX, final defense | S3 |
-| **S2** | Data & Eye-Tracking Engineer | Dataset verification, preprocessing, blink/artifact handling, feature extraction, webcam/calibration, privacy docs | S1 |
-| **S3** | AI & Machine Learning Engineer | GBDT baseline, PatchTST implementation, training/tuning, LOSO-CV, ablations, quantization, latency benchmark | S2 |
+| Student | Name | Role | Primary Responsibilities | Backup |
+|---|---|---|---|---|
+| **S1** | **Abdel Rahman Waleed El Mikaati** | Team Lead, Research & Manuscript Lead | Coordination, ADRs, literature review, IEEE manuscript, dashboard UI/UX, final defense | S3 |
+| **S2** | **Abdallah Salah** | Data & Eye-Tracking Engineer | Dataset verification, preprocessing, blink/artifact handling, feature extraction, webcam/calibration, privacy docs | S1 |
+| **S3** | **Abdallah Osama El Khateeb** | AI & Machine Learning Engineer | GBDT baseline, PatchTST implementation, training/tuning, LOSO-CV, ablations, quantization, latency benchmark | S2 |

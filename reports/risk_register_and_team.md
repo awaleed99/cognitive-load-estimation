@@ -17,11 +17,11 @@
 
 > *Note:* This project explicitly overrides the 4-student default assumption in Project Pack 8 (pp. 94–95). **No S4 role exists.** All work is distributed across three students (`S1`, `S2`, `S3`).
 
-| Student | Role | Primary Responsibilities |
-|---|---|---|
-| **S1** | Team Lead, Research & Manuscript Lead | Project coordination, ADRs, literature review, research documentation, IEEE manuscript, dashboard UI/UX, final presentation and defense |
-| **S2** | Data & Eye-Tracking Engineer | Dataset acquisition, dataset validation, sensor integration, webcam processing, eye-landmark detection, feature extraction, preprocessing, calibration, and data privacy documentation |
-| **S3** | AI & Machine Learning Engineer | GBDT baseline, PatchTST architecture, model training, hyperparameter tuning, accuracy and F1 optimization, LOSO cross-validation, ablation experiments, inference optimization, and latency benchmarking |
+| Student | Name | Role | Primary Responsibilities |
+|---|---|---|---|
+| **S1** | **Abdel Rahman Waleed El Mikaati** | Team Lead, Research & Manuscript Lead | Project coordination, ADRs, literature review, research documentation, IEEE manuscript, dashboard UI/UX, final presentation and defense |
+| **S2** | **Abdallah Salah** | Data & Eye-Tracking Engineer | Dataset acquisition, dataset validation, sensor integration, webcam processing, eye-landmark detection, feature extraction, preprocessing, calibration, and data privacy documentation |
+| **S3** | **Abdallah Osama El Khateeb** | AI & Machine Learning Engineer | GBDT baseline, PatchTST architecture, model training, hyperparameter tuning, accuracy and F1 optimization, LOSO cross-validation, ablation experiments, inference optimization, and latency benchmarking |
 
 ### Shared Responsibilities
 All three students participate in: system integration, testing and debugging, experimental result verification, performance improvement, final application demonstration, research paper review, and project defense preparation.
@@ -30,8 +30,8 @@ All three students participate in: system integration, testing and debugging, ex
 
 | Main Responsibility | Primary | Backup |
 |---|---|---|
-| Project coordination and manuscript | S1 | S3 |
-| Dataset and eye-tracking pipeline | S2 | S1 |
-| PatchTST and model development | S3 | S2 |
-| Dashboard and application integration | S1 | S3 |
-| Evaluation and validation | S3 | S2 |
+| Project coordination and manuscript | S1 (Abdel Rahman Waleed El Mikaati) | S3 (Abdallah Osama El Khateeb) |
+| Dataset and eye-tracking pipeline | S2 (Abdallah Salah) | S1 (Abdel Rahman Waleed El Mikaati) |
+| PatchTST and model development | S3 (Abdallah Osama El Khateeb) | S2 (Abdallah Salah) |
+| Dashboard and application integration | S1 (Abdel Rahman Waleed El Mikaati) | S3 (Abdallah Osama El Khateeb) |
+| Evaluation and validation | S3 (Abdallah Osama El Khateeb) | S2 (Abdallah Salah) |
