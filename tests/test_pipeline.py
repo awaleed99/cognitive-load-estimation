@@ -403,3 +403,20 @@ def test_state_card_names_the_moment_shown():
     live = pd.DataFrame([{**row, "timestamp_s": float(i), "task_block": "live"} for i in range(4)])
     assert "Showing: Task 3, moment 3 of 4" in render_acuity_horizon_html(replay, replay.iloc[2], False, 10)
     assert "Showing: moment 4 of 4" in render_acuity_horizon_html(live, live.iloc[3], True, 10)
+
+
+# 22. The whole-recording result averages the model output, with every task weighted equally
+def test_whole_recording_result():
+    from src.ui.clinical_board import render_acuity_horizon_html, summarize_recording
+
+    def rows(task, n, probs):
+        return [{"task_block": task, "timestamp_s": float(i), "smoothed_state": "Low", "raw_prob_low": probs[0], "raw_prob_medium": probs[1],
+                 "raw_prob_high": probs[2], "model_ms": 1.0, "total_ms": 2.0} for i in range(n)]
+
+    sdf = pd.DataFrame(rows("task-1", 2, (0.9, 0.1, 0.0)) + rows("task-3", 20, (0.2, 0.1, 0.7)))
+    res = summarize_recording(sdf)
+    assert res["smoothed_state"] == "Low" and np.isclose(res["prob_low"], 0.55)  # length of a task must not matter
+    assert "Showing: whole recording, all 2 tasks" in render_acuity_horizon_html(sdf, res, False, 10)
+    one = sdf[sdf["task_block"] == "task-3"].reset_index(drop=True)
+    assert summarize_recording(one)["smoothed_state"] == "High"
+    assert "Showing: Task 3, whole recording" in render_acuity_horizon_html(one, summarize_recording(one), False, 10)

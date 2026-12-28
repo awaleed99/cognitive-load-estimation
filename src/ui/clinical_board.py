@@ -500,6 +500,21 @@ def render_notice_html(body_html: str, tone: str = "info") -> str:
     )
 
 
+def summarize_recording(sdf: pd.DataFrame) -> pd.Series:
+    """Collapse a session into one result: mean model probability, every task weighted equally."""
+    cols = ["raw_prob_low", "raw_prob_medium", "raw_prob_high"]
+    probs = sdf.groupby("task_block")[cols].mean().mean().to_numpy()
+    blocks = sdf["task_block"].unique()
+    row = {c: float(sdf[c].mean()) for c in ("pupil_dilation_z", "saccade_freq_hz", "fix_dur_mean_s", "blink_rate_bpm") if c in sdf}
+    state = CLASS_NAMES[int(probs.argmax())]
+    row.update({
+        "smoothed_state": state, "raw_state": state, "confidence": float(probs.max()), "timestamp_s": float(sdf["timestamp_s"].iloc[-1]),
+        "task_block": str(blocks[0]) if len(blocks) == 1 else "",
+        "prob_low": float(probs[0]), "prob_medium": float(probs[1]), "prob_high": float(probs[2]), "whole_recording": True,
+    })
+    return pd.Series(row)
+
+
 def render_acuity_horizon_html(
     sdf: pd.DataFrame,
     cur_row: pd.Series,
@@ -576,8 +591,15 @@ def render_acuity_horizon_html(
         tc, _, gtn = TASK_PHASE_META[cur_blk]
         context_tag = f"{tc} (GT {gtn}) &middot; t = {ts:.1f}s"
 
-    # Say plainly that the large state is one moment, not a verdict on the whole recording
-    showing = f"moment {sdf.index.get_loc(cur_row.name) + 1} of {len(sdf)}"
+    # Say plainly whether the large state is one moment or the result of the whole recording
+    whole = bool(cur_row.get("whole_recording", False))
+    if whole:
+        n_tasks = len(present_tasks)
+        showing = f"whole recording, all {n_tasks} tasks" if n_tasks > 1 else "whole recording"
+        meta_html = f"<span>AVERAGE OF {len(sdf)} MOMENTS</span>"
+    else:
+        showing = f"moment {sdf.index.get_loc(cur_row.name) + 1} of {len(sdf)}"
+        meta_html = f"<span>RAW {raw_state.upper()}</span><span>{context_tag}</span>"
     if cur_blk in TASK_PHASE_META:
         showing = f"Task {cur_blk.split('-')[1]}, {showing}"
 
@@ -595,15 +617,14 @@ def render_acuity_horizon_html(
         f'    </div>'
         f'    <div class="acuity-meta">'
         f'      <span>CONF {conf*100:.1f}%</span>'
-        f'      <span>RAW {raw_state.upper()}</span>'
-        f'      <span>{context_tag}</span>'
+        f'      {meta_html}'
         f'    </div>'
         f'  </div>'
         f'  <div class="acuity-right">'
         f'    <div class="phase-ribbon">{"".join(phase_cells)}</div>'
         f'    <div class="prob-bar-wrap">'
         f'      <div class="prob-bar-labels">'
-        f'        <span>EMA PROBABILITY SPLIT &mdash; <b style="color:#075E43;">Low {p_low:.1f}%</b> &middot; <b style="color:#7C3A03;">Medium {p_med:.1f}%</b> &middot; <b style="color:#99181E;">High {p_high:.1f}%</b></span>'
+        f'        <span>{"AVERAGE" if whole else "EMA"} PROBABILITY SPLIT &mdash; <b style="color:#075E43;">Low {p_low:.1f}%</b> &middot; <b style="color:#7C3A03;">Medium {p_med:.1f}%</b> &middot; <b style="color:#99181E;">High {p_high:.1f}%</b></span>'
         f'        <span>{len(sdf)} windows ({frames_total:,} samples @ 50 Hz)</span>'
         f'      </div>'
         f'      <div class="prob-track">'

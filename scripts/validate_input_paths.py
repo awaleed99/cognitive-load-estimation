@@ -6,7 +6,7 @@ different (baseline-calibrated) normalization, so they are scored here separatel
   short_clip  one infrared task at a time, normalized to a 3 s resting baseline
   webcam_sim  one task at a time, degraded to webcam quality (src/data/webcam_sim.py)
 Models (one PatchTST seed + GBDT) are trained on replay inputs of other people only, 10-fold.
-Writes results/tables/input_path_validation.json. Runtime: about 2 minutes on 4 CPU cores.
+Writes results/tables/input_path_validation.json and participant_results.csv (replay, per person). Runtime: about 2 minutes on 4 CPU cores.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import numpy as np
+import pandas as pd
 import torch
 
 from src.data.colet_adapter import load_colet_recordings
@@ -126,6 +127,22 @@ def summarize(path: str, oof: dict) -> dict:
     return out
 
 
+def participant_table(oof: dict) -> pd.DataFrame:
+    """Held-out replay result of every participant: one label per task plus the whole recording."""
+    rows = []
+    for s in sorted(DATA):
+        _, _, ys, tr = DATA[s]["replay"]
+        tasks = np.unique(tr)
+        probs = np.array([oof[(s, "replay")][tr == b].mean(0) for b in tasks])
+        row = {"participant": s}
+        row.update({f"task_{b.split('-')[1]}": CLASS_NAMES[int(p.argmax())] for b, p in zip(tasks, probs)})
+        row["whole_recording"] = CLASS_NAMES[int(probs.mean(0).argmax())]
+        row["tasks_correct"] = int(sum(p.argmax() == ys[tr == b][0] for b, p in zip(tasks, probs)))
+        row["tasks_scored"] = len(tasks)
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     subs = [f"colet-{i:02d}" for i in range(1, 48)]
     workers = max(1, min(4, os.cpu_count() or 1))
@@ -136,6 +153,7 @@ def main() -> None:
     res = {"protocol": "10-fold subject-independent CV, COLET v3, app inference engine, 1 PatchTST seed + GBDT",
            **{p: summarize(p, oof) for p in PATHS}}
     (ROOT / "results" / "tables" / "input_path_validation.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    participant_table(oof).to_csv(ROOT / "results" / "tables" / "participant_results.csv", index=False)
     print(json.dumps(res, indent=2))
 
 
