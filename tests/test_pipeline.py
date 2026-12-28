@@ -391,3 +391,15 @@ def test_switching_input_clears_previous_result():
     at.radio[0].set_value(webcam).run()
     assert not at.exception
     assert at.session_state["session_df"].empty
+
+
+# 21. The large state card must say which single moment it shows
+def test_state_card_names_the_moment_shown():
+    from src.ui.clinical_board import render_acuity_horizon_html
+
+    row = {"smoothed_state": "High", "raw_state": "High", "confidence": 0.8, "prob_low": 0.1, "prob_medium": 0.1,
+           "prob_high": 0.8, "model_ms": 1.0, "total_ms": 2.0}
+    replay = pd.DataFrame([{**row, "timestamp_s": float(i), "task_block": f"task-{i + 1}"} for i in range(4)])
+    live = pd.DataFrame([{**row, "timestamp_s": float(i), "task_block": "live"} for i in range(4)])
+    assert "Showing: Task 3, moment 3 of 4" in render_acuity_horizon_html(replay, replay.iloc[2], False, 10)
+    assert "Showing: moment 4 of 4" in render_acuity_horizon_html(live, live.iloc[3], True, 10)
