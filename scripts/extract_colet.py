@@ -9,6 +9,8 @@ import h5py
 import numpy as np
 import pandas as pd
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 def read_str_list(f: h5py.File, ds: h5py.Dataset) -> list[str]:
     refs = np.array(ds).ravel()
@@ -33,8 +35,8 @@ def read_col_as_array(f: h5py.File, ref) -> np.ndarray:
 
 
 def main() -> None:
-    mat_path = Path(r"d:\Antigravity\cognitive-load-estimation\data\raw\colet\data_v3.mat")
-    out_dir = Path(r"d:\Antigravity\cognitive-load-estimation\data\processed\colet")
+    mat_path = ROOT / "data" / "raw" / "colet" / "data_v3.mat"
+    out_dir = ROOT / "data" / "processed" / "colet"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     with h5py.File(mat_path, "r") as f:

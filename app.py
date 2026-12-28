@@ -170,7 +170,8 @@ def discover_models() -> Dict[str, Dict]:
         win = meta.get("extra_meta", {}).get("window_sec", 10.0 if "10s" in p.stem else (3.0 if "3s" in p.stem else 1.0))
         models[f"PatchTST FP32 ({p.stem}, {win:.0f}s)"] = {"path": p, "type": "patchtst_fp32", "window_sec": float(win), "meta": meta}
         models[f"PatchTST INT8 ({p.stem}, {win:.0f}s)"] = {"path": p, "type": "patchtst_int8", "window_sec": float(win), "meta": meta}
-    for p in sorted(ckpt_dir.glob("*.joblib"), key=lambda x: (0 if "10s" in x.stem else 1 if "3s" in x.stem else 2, x.stem)):
+    # Only COLET v2 models match the 44 features this app computes (the n-back GBDTs use 41)
+    for p in sorted(ckpt_dir.glob("gbdt_colet_v2_*.joblib"), key=lambda x: (0 if "10s" in x.stem else 1 if "3s" in x.stem else 2, x.stem)):
         win = 10.0 if "10s" in p.stem else (1.0 if "1s" in p.stem else 3.0)
         models[f"GBDT Baseline ({p.stem}, {win:.0f}s)"] = {"path": p, "type": "gbdt", "window_sec": win, "meta": {}}
     return models
@@ -209,6 +210,38 @@ def run_colet_v2_replay(
 @st.cache_resource(show_spinner=False)
 def get_predictor(path_str: str, model_type: str) -> CognitiveLoadPredictor:
     return CognitiveLoadPredictor(path_str, model_type=model_type)
+
+
+@st.cache_data(show_spinner=False)
+def load_path_validation() -> Dict:
+    p = ROOT / "results" / "tables" / "input_path_validation.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def accuracy_note(path_key: str) -> str:
+    """Measured accuracy on unseen people for one input path (scripts/validate_input_paths.py)."""
+    m = load_path_validation().get(path_key, {}).get("trial")
+    if not m:
+        return ""
+    r = m["recall"]
+    return (
+        f"Measured on unseen people, 10 s hybrid model: {m['accuracy']*100:.0f}% of tasks correct "
+        f"(always answering High would score {m['always_high_accuracy']*100:.0f}%). "
+        f"Correctly recognised: Low {r['Low']*100:.0f}%, Medium {r['Medium']*100:.0f}%, High {r['High']*100:.0f}%."
+    )
+
+
+def render_no_estimate(reason: str) -> None:
+    st.markdown(
+        f"""
+        <div class="load-card" style="background:rgba(100,116,139,0.12); border-color:#64748B; color:#475569;">
+          <div class="load-title">Estimated Cognitive Load</div>
+          <div class="load-state">NO ESTIMATE</div>
+          <div class="load-desc">{reason}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def metric_card(label: str, value: str, note: str = "") -> None:
@@ -479,6 +512,8 @@ def main() -> None:
                         # Default inspector position: first window for full session (starts at Task 1 Low!), or last window for single task
                         st.session_state["inspect_idx"] = 0 if target_blk == "all" else max(0, len(sdf) - 1)
 
+                    if sdf.empty:
+                        st.warning(f"No usable {win_sec:.0f} s window in this segment (too short, or too much eye data missing).")
                     if animate_live and not sdf.empty:
                         anim_slot = st.empty()
                         prog = st.progress(0, text="Streaming eye-tracking windows in real time...")
@@ -502,22 +537,41 @@ def main() -> None:
                         anim_slot.empty()
                         prog.empty()
 
-                    dist_counts = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
-                    st.success(
-                        f"Completed replay of **{sub_pick}** ({len(sdf)} windows) — "
-                        f"Predicted windows: **Low: {dist_counts['Low']}** · **Medium: {dist_counts['Medium']}** · **High: {dist_counts['High']}**"
-                    )
+                    if not sdf.empty:
+                        dist_counts = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
+                        st.success(
+                            f"Completed replay of **{sub_pick}** ({len(sdf)} windows) — "
+                            f"Predicted windows: **Low: {dist_counts['Low']}** · **Medium: {dist_counts['Medium']}** · **High: {dist_counts['High']}**"
+                        )
 
         elif mode.startswith("Upload"):
             uploaded = st.file_uploader("Upload CSV (columns: time, pupil_size, x_coordinate, y_coordinate, confidence)", type=["csv"])
+            st.caption(
+                "`time` in seconds, `pupil_size` in millimetres (1.2–10), gaze coordinates and `confidence` in 0–1. "
+                "Under 90 s: the first 3 s must be calm rest, used as the baseline. 90 s or longer: the recording is compared "
+                "with itself, so it must contain both easy and hard periods."
+            )
+            if accuracy_note("short_clip"):
+                st.info(f"Short clips — {accuracy_note('short_clip')}")
             if uploaded is not None and predictor is not None:
-                raw_df = pd.read_csv(uploaded)
                 if st.button("▶ Evaluate Uploaded Recording", type="primary"):
-                    sdf, sstats = run_colet_stream_inference(
-                        raw_df, [], predictor, win_sec, ema_alpha=ema_alpha, hysteresis=hysteresis, stride_sec=1.0, is_proxy=False
-                    )
+                    try:
+                        raw_df = pd.read_csv(uploaded)
+                        sdf, sstats = run_colet_stream_inference(
+                            raw_df, [], predictor, win_sec, ema_alpha=ema_alpha, hysteresis=hysteresis, stride_sec=1.0, is_proxy=False
+                        )
+                    except Exception as exc:
+                        sdf, sstats = pd.DataFrame(), {}
+                        st.error(f"Could not evaluate this file: {exc}")
+                    else:
+                        if sdf.empty:
+                            st.error(
+                                f"No estimate: the model needs at least {win_sec:.0f} s of usable eye data "
+                                f"(recording: {sstats['duration_s']:.1f} s, windows rejected for missing data: {sstats['rejected_windows']}). "
+                                "Check that time is in seconds and pupil size in millimetres."
+                            )
                     st.session_state["session_df"] = sdf
-                    st.session_state["session_meta"] = {"source": uploaded.name, "model": selected_model_key, **sstats}
+                    st.session_state["session_meta"] = {"source": uploaded.name, "model": selected_model_key, "is_proxy": False, **sstats}
                     st.session_state["inspect_idx"] = max(0, len(sdf) - 1)
 
         else:
@@ -528,15 +582,18 @@ def main() -> None:
                   MediaPipe / OpenCV iris-ratio &amp; gaze features are <b>calibrated proxies</b> (<code>is_proxy=True</code>) normalized against your calm resting baseline and COLET v3 population oculomotor priors.
                 </div>
                 <div class="guide-box">
-                  <b>💡 How to test all 3 Cognitive Load states on Live Webcam:</b><br/>
-                  1. <b>Calibrate first (3s):</b> Sit comfortably and look calmly at one spot near the center of your screen.<br/>
-                  2. <b>Low Load (Green):</b> Keep gazing calmly at one central spot with relaxed normal blinking.<br/>
-                  3. <b>Medium Load (Amber):</b> Read lines of text smoothly left-to-right across the screen (steady reading saccades).<br/>
-                  4. <b>High Load (Red):</b> Scan rapidly across all corners of your screen with frequent blinking (visual search overload / fatigue).
+                  <b>How to use it:</b><br/>
+                  1. <b>Calibrate (3s):</b> look calmly at one spot near the center of your screen.<br/>
+                  2. <b>Stream while doing a task.</b> The first estimate appears after one full model window of real data.<br/>
+                  3. The webcam only sees <b>eye movements and blinks</b>. Moving your eyes on purpose changes the label without
+                     changing your mental effort, so treat this as a demo and not as a measurement.
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
+
+            if accuracy_note("webcam_sim"):
+                st.warning(f"Webcam (simulated from real recordings; never tested with real webcam users) — {accuracy_note('webcam_sim')}")
 
             cal_obj: Optional[CalibrationResult] = st.session_state.get("webcam_cal")
             if cal_obj is not None and cal_obj.n_samples >= 5:
@@ -551,7 +608,7 @@ def main() -> None:
             wc1, wc2, wc3, wc4 = st.columns([1.15, 1.15, 1.1, 1.1])
             cal_btn = wc1.button("🎯 Calibrate Calm Baseline (3s)", use_container_width=True)
             start_cam = wc2.button("📷 Start Live Webcam Streaming", type="primary", use_container_width=True)
-            dur_s = wc3.slider("Live stream duration (s)", 8, 35, 16, 1)
+            dur_s = wc3.slider("Live stream duration (s)", 15, 120, 30, 5)
             gaze_gain = wc4.slider("Screen Gaze Gain", 1.5, 5.0, 3.0, 0.25, help="Projects subtle webcam iris shifts onto full [0, 1] screen coordinates")
 
             if cal_btn:
@@ -577,8 +634,11 @@ def main() -> None:
                         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                         img_slot.image(rgb, channels="RGB", width=420)
                     cam.release()
+                    cal_backend = det.backend
                     det.close()
                     img_slot.empty()
+                    if cal_backend != "mediapipe_face_mesh":
+                        cal.reset()  # without MediaPipe there is no iris or blink measurement to calibrate
                     cal_res = cal.finalize()
                     if cal_res.n_samples >= 8:
                         st.session_state["webcam_cal"] = cal_res
@@ -598,7 +658,9 @@ def main() -> None:
                 if active_cal is not None:
                     det.set_ear_baseline(active_cal.ear_baseline)
 
-                if not cam.open():
+                if det.backend != "mediapipe_face_mesh":
+                    st.error("MediaPipe Face Mesh is not available, so iris position and blinks cannot be measured. Install `mediapipe` from requirements.txt.")
+                elif not cam.open():
                     st.error("Unable to access webcam device 0. Ensure camera permissions are granted and no other app is using it.")
                 else:
                     need_auto_cal = active_cal is None or active_cal.n_samples < 8
@@ -613,8 +675,7 @@ def main() -> None:
                     cal = SessionCalibrator(min_samples=20)
                     samples: List[StreamingSample] = []
                     last_infer_t = -999.0
-                    latest_sdf = pd.DataFrame()
-                    latest_stats: Dict = {}
+                    cal_ok = not need_auto_cal
                     t0 = time.perf_counter()
 
                     while (time.perf_counter() - t0) < total_dur:
@@ -631,8 +692,11 @@ def main() -> None:
                                 f"Look calmly at one spot in the center of your screen..."
                             )
                         else:
-                            if need_auto_cal and active_cal is None:
+                            if not cal_ok:
                                 active_cal = cal.finalize()
+                                if active_cal.n_samples < 8:
+                                    break  # no baseline -> no meaningful estimate
+                                cal_ok = True
                                 st.session_state["webcam_cal"] = active_cal
                                 det.set_ear_baseline(active_cal.ear_baseline)
 
@@ -653,10 +717,13 @@ def main() -> None:
                                 f"Backend: `{det.backend}` | EAR: `{rd.ear:.2f}` | Blink: `{rd.is_blink}`"
                             )
 
-                            # Run real-time rolling inference every ~0.6s once >=2.2s of live frames exist
-                            if len(samples) >= 35 and (stream_t - last_infer_t) >= 0.6:
+                            # Re-estimate every ~0.6s once a full window of real frames exists
+                            if stream_t < win_sec + 0.2:
+                                with live_card_slot.container():
+                                    render_no_estimate(f"Collecting eye data: {stream_t:.0f} / {win_sec:.0f} s")
+                            elif (stream_t - last_infer_t) >= 0.6:
                                 last_infer_t = stream_t
-                                cam_df_live = samples_to_webcam_dataframe(samples, min_duration_sec=win_sec, calibration=active_cal)
+                                cam_df_live = samples_to_webcam_dataframe(samples)
                                 try:
                                     latest_sdf, latest_stats = run_colet_stream_inference(
                                         cam_df_live,
@@ -671,7 +738,10 @@ def main() -> None:
                                         calibration=active_cal,
                                         gaze_gain=gaze_gain,
                                     )
-                                    if not latest_sdf.empty:
+                                    if latest_sdf.empty or not latest_stats["last_window_valid"]:
+                                        with live_card_slot.container():
+                                            render_no_estimate("Face or eyes not visible for long enough. Check lighting and position.")
+                                    else:
                                         cur = latest_sdf.iloc[-1]
                                         with live_card_slot.container():
                                             render_load_indicator(
@@ -684,8 +754,9 @@ def main() -> None:
                                                     f"Blinks: {cur['blink_rate_bpm']:.0f}/min"
                                                 ),
                                             )
-                                except Exception:
-                                    pass
+                                except Exception as exc:
+                                    with live_card_slot.container():
+                                        render_no_estimate(f"Inference error: {exc}")
 
                         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                         img_slot.image(rgb, channels="RGB", width=440)
@@ -695,8 +766,10 @@ def main() -> None:
                     img_slot.empty()
                     live_card_slot.empty()
 
-                    if len(samples) >= 20:
-                        cam_df = samples_to_webcam_dataframe(samples, min_duration_sec=win_sec, calibration=active_cal)
+                    if not cal_ok:
+                        status_slot.warning("Calibration failed: face/eyes were not clearly visible. Check lighting and try again.")
+                    elif len(samples) >= 20:
+                        cam_df = samples_to_webcam_dataframe(samples)
                         sdf, sstats = run_colet_stream_inference(
                             cam_df,
                             [],
@@ -713,11 +786,14 @@ def main() -> None:
                         st.session_state["session_df"] = sdf
                         st.session_state["session_meta"] = {"source": f"Webcam ({det.backend})", "model": selected_model_key, **sstats}
                         st.session_state["inspect_idx"] = max(0, len(sdf) - 1)
-                        dist_c = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
-                        status_slot.success(
-                            f"Captured {len(samples)} webcam frames → {len(sdf)} prediction windows "
-                            f"(**Low: {dist_c['Low']}** · **Medium: {dist_c['Medium']}** · **High: {dist_c['High']}**)."
-                        )
+                        if sdf.empty:
+                            status_slot.warning(f"No estimate: fewer than {win_sec:.0f} s of usable eye data were captured.")
+                        else:
+                            dist_c = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
+                            status_slot.success(
+                                f"Captured {len(samples)} webcam frames → {len(sdf)} prediction windows "
+                                f"(**Low: {dist_c['Low']}** · **Medium: {dist_c['Medium']}** · **High: {dist_c['High']}**)."
+                            )
                     else:
                         status_slot.warning("Too few frames captured for inference.")
 
