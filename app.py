@@ -56,6 +56,7 @@ from src.ui.clinical_board import (
     render_acuity_horizon_html,
     render_masthead_html,
     render_notice_html,
+    summarize_recording,
 )
 
 TASK_SEGMENT_OPTIONS = {
@@ -196,6 +197,38 @@ def accuracy_note(path_key: str) -> str:
         f"Measured on unseen people, 10 s hybrid model: <b>{m['accuracy']*100:.0f}%</b> of tasks correct "
         f"(always answering High would score {m['always_high_accuracy']*100:.0f}%). "
         f"Correctly recognised: Low {rec['Low']*100:.0f}%, Medium {rec['Medium']*100:.0f}%, High {rec['High']*100:.0f}%."
+    )
+
+
+def render_participant_table() -> None:
+    """Held-out Low / Medium / High result of every COLET participant."""
+    p = ROOT / "results" / "tables" / "participant_results.csv"
+    if not p.exists():
+        return
+    df = pd.read_csv(p)
+    n_high = int((df["whole_recording"] == "High").sum())
+    correct = df["tasks_correct"].astype(str) + " / " + df["tasks_scored"].astype(str)
+    view = pd.DataFrame({
+        "Participant": df["participant"],
+        "Task 1 (Low)": df["task_1"],
+        "Task 2 (Medium)": df["task_2"],
+        "Task 3 (High)": df["task_3"],
+        "Task 4 (High)": df["task_4"],
+        "Whole recording": df["whole_recording"],
+        "Tasks correct": correct,
+    })
+    colors = {"Low": "#075E43", "Medium": "#7C3A03", "High": "#99181E"}
+    st.markdown(f'<div class="cab-section-title">Result for Every Participant ({len(df)})</div>', unsafe_allow_html=True)
+    st.dataframe(
+        view.style.map(lambda v: f"color:{colors[v]};font-weight:700" if v in colors else ""),
+        use_container_width=True, hide_index=True, height=420,
+    )
+    show_notice(
+        st,
+        f"<b>How to read this:</b> the correct level is in brackets in each task heading. Each row comes from models that never saw that person, so it can differ from the replay above. "
+        f"The whole recording is High for {n_high} of {len(df)} people because everyone did the same four tasks and two of them are hard. "
+        "Compare people by their task columns.",
+        tone="info",
     )
 
 
@@ -475,22 +508,8 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-            if accuracy_note("webcam_sim"):
-                show_notice(st, f"<b>Webcam accuracy (simulated from real recordings, never tested on real webcam users):</b> {accuracy_note('webcam_sim')}")
-
             cal_obj: Optional[CalibrationResult] = st.session_state.get("webcam_cal")
-            if cal_obj is not None and cal_obj.n_samples >= 5:
-                st.markdown(
-                    render_notice_html(
-                        f"<b>Calm Resting Baseline Active ({cal_obj.n_samples} valid frames):</b> "
-                        f"Iris proxy = <code>{cal_obj.pupil_baseline_mean:.3f}</code> &middot; "
-                        f"Neutral gaze center = <code>({cal_obj.gaze_center_x:.2f}, {cal_obj.gaze_center_y:.2f})</code> &middot; "
-                        f"Open-eye EAR = <code>{cal_obj.ear_baseline:.2f}</code>",
-                        tone="ok",
-                    ),
-                    unsafe_allow_html=True,
-                )
-            else:
+            if cal_obj is None or cal_obj.n_samples < 5:
                 st.markdown(
                     render_notice_html(
                         "<b>Baseline Not Yet Calibrated:</b> Click <b>Calibrate Calm Baseline (3s)</b> first, or click <b>Start Live Webcam Streaming</b> to auto-calibrate during the initial 3 seconds.",
@@ -725,7 +744,12 @@ def main() -> None:
             # Render Signature Workload Acuity Horizon Board right in the primary viewport!
             acuity_slot = st.empty()
 
-            if n_wins > 1:
+            board_view = st.radio(
+                "Result to show", ["Whole recording", "One moment"], horizontal=True, key="board_view",
+            )
+            whole_view = board_view == "Whole recording"
+
+            if n_wins > 1 and not whole_view:
                 sc_col1, sc_col2 = st.columns([3.5, 1.0], vertical_alignment="bottom")
                 with sc_col1:
                     sel_win_1based = st.slider(
@@ -756,6 +780,9 @@ def main() -> None:
                     mime="text/csv",
                 )
 
+            if whole_view:
+                cur_row = summarize_recording(sdf)
+
             acuity_slot.markdown(
                 render_acuity_horizon_html(
                     sdf,
@@ -767,7 +794,7 @@ def main() -> None:
             )
 
             st.plotly_chart(
-                plot_clinical_timeline(sdf, highlight_ts=float(cur_row["timestamp_s"]), height=365),
+                plot_clinical_timeline(sdf, highlight_ts=None if whole_view else float(cur_row["timestamp_s"]), height=365),
                 use_container_width=True,
                 key="tab1_clinical_timeline",
             )
@@ -784,6 +811,9 @@ def main() -> None:
                         ),
                         unsafe_allow_html=True,
                     )
+
+        if mode.startswith("Prerecorded"):
+            render_participant_table()
 
     # --- TAB 2: Oculomotor Signals ---
     with tabs[1]:
