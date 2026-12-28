@@ -26,3 +26,7 @@ Thumbs.db
 .env
 *.key
 *.pem
+
+# Impeccable transient runtime
+.impeccable/review/
+.impeccable/questions/
