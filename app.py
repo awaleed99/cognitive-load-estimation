@@ -508,22 +508,8 @@ def main() -> None:
                 unsafe_allow_html=True,
             )
 
-            if accuracy_note("webcam_sim"):
-                show_notice(st, f"<b>Webcam accuracy (simulated from real recordings, never tested on real webcam users):</b> {accuracy_note('webcam_sim')}")
-
             cal_obj: Optional[CalibrationResult] = st.session_state.get("webcam_cal")
-            if cal_obj is not None and cal_obj.n_samples >= 5:
-                st.markdown(
-                    render_notice_html(
-                        f"<b>Calm Resting Baseline Active ({cal_obj.n_samples} valid frames):</b> "
-                        f"Iris proxy = <code>{cal_obj.pupil_baseline_mean:.3f}</code> &middot; "
-                        f"Neutral gaze center = <code>({cal_obj.gaze_center_x:.2f}, {cal_obj.gaze_center_y:.2f})</code> &middot; "
-                        f"Open-eye EAR = <code>{cal_obj.ear_baseline:.2f}</code>",
-                        tone="ok",
-                    ),
-                    unsafe_allow_html=True,
-                )
-            else:
+            if cal_obj is None or cal_obj.n_samples < 5:
                 st.markdown(
                     render_notice_html(
                         "<b>Baseline Not Yet Calibrated:</b> Click <b>Calibrate Calm Baseline (3s)</b> first, or click <b>Start Live Webcam Streaming</b> to auto-calibrate during the initial 3 seconds.",
