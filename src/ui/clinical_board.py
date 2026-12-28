@@ -451,18 +451,6 @@ def get_clinical_stylesheet() -> str:
       }
       .cab-notice-icon { flex-shrink: 0; margin-top: 0.1rem; }
 
-      .cab-protocol-grid {
-        display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin: 0.55rem 0 0.8rem 0;
-      }
-      @media (max-width: 900px) {
-        .cab-protocol-grid { grid-template-columns: repeat(2, 1fr); }
-      }
-      .cab-step {
-        background: var(--cab-surface); border: 1px solid var(--cab-rule); border-radius: 5px;
-        padding: 0.65rem 0.8rem; font-size: 0.8rem; line-height: 1.4; color: var(--cab-ink-secondary);
-      }
-      .cab-step b { color: var(--cab-ink); display: block; margin-bottom: 0.15rem; font-size: 0.82rem; }
-
       .cab-section-title {
         font-size: 1.05rem; font-weight: 800; color: var(--cab-ink);
         margin: 1.25rem 0 0.55rem 0; padding-bottom: 0.35rem;
