@@ -43,6 +43,8 @@ from src.data.eye_video import read_eye_video, split_rest
 from src.inference.colet_stream import (
     run_colet_stream_inference,
     samples_to_webcam_dataframe,
+    to_two_levels,
+    WebcamHighPredictor,
 )
 from src.inference.predictor import CognitiveLoadPredictor
 from src.inference.realtime import RealTimeCognitiveLoadEngine, StreamingSample
@@ -59,7 +61,9 @@ from src.ui.clinical_board import (
     render_acuity_horizon_html,
     render_masthead_html,
     render_notice_html,
+    session_levels,
     summarize_recording,
+    STATE_TOKENS,
 )
 
 TASK_SEGMENT_OPTIONS = {
@@ -155,6 +159,11 @@ def get_predictor(path_str: str, model_type: str) -> CognitiveLoadPredictor:
     return CognitiveLoadPredictor(path_str, model_type=model_type)
 
 
+@st.cache_resource(show_spinner=False)
+def get_two_level_predictor(path_str: str) -> WebcamHighPredictor:
+    return WebcamHighPredictor(Path(path_str))
+
+
 @st.cache_data(show_spinner=False, max_entries=24)
 def cached_colet_subject_replay(
     colet_dir_str: str,
@@ -208,6 +217,8 @@ def render_participant_table() -> None:
     )
 
 
+TWO_LEVEL_WEBCAM = "Live Webcam, 2 Levels (High / Not High)"
+TWO_LEVEL_MODEL = ROOT / "models" / "checkpoints" / "webcam_two_level.joblib"
 SAMPLE_VIDEOS = {"Low sample": "low.mp4", "Medium sample": "medium.mp4", "High sample": "high.mp4"}
 
 
@@ -382,6 +393,7 @@ def main() -> None:
             [
                 "Prerecorded COLET v3 Subject (47 Subjects, 3D Pupil)",
                 "Live Webcam (MediaPipe / OpenCV Proxy)",
+                TWO_LEVEL_WEBCAM,
                 "Upload Eye-Tracking CSV",
                 "Eye Video (Close-up)",
             ],
@@ -512,6 +524,13 @@ def main() -> None:
             render_eye_video_input(predictor, selected_model_key, win_sec, ema_alpha, hysteresis)
 
         else:
+            two_level, webcam_model = mode == TWO_LEVEL_WEBCAM, selected_model_key
+            if two_level:  # has its own model, whatever is selected in the sidebar
+                webcam_model = "Webcam High / Not high (10s)"
+                predictor = get_two_level_predictor(str(TWO_LEVEL_MODEL)) if TWO_LEVEL_MODEL.exists() else None
+                win_sec = WebcamHighPredictor.window_sec
+                if predictor is None:
+                    show_notice(st, f"<b>Model Missing:</b> <code>{TWO_LEVEL_MODEL.relative_to(ROOT)}</code> was not found. Run <code>git pull</code>.")
             wc1, wc2, wc3, wc4 = st.columns([1.15, 1.2, 1.05, 1.05])
             cal_btn = wc1.button("Calibrate Calm Baseline (3s)", use_container_width=True)
             start_cam = wc2.button("Start Live Webcam Streaming", type="primary", use_container_width=True)
@@ -670,6 +689,8 @@ def main() -> None:
                                     if latest_sdf.empty or not latest_stats["last_window_valid"]:
                                         show_notice(live_card_slot, "<b>No Estimate:</b> Face or eyes not visible for long enough. Check lighting and position.")
                                     else:
+                                        if two_level:
+                                            latest_sdf = to_two_levels(latest_sdf, hysteresis)
                                         cur = latest_sdf.iloc[-1]
                                         live_card_slot.markdown(
                                             render_acuity_horizon_html(
@@ -705,18 +726,20 @@ def main() -> None:
                             calibration=active_cal,
                             gaze_gain=gaze_gain,
                         )
+                        if two_level:
+                            sdf = to_two_levels(sdf, hysteresis)
                         st.session_state["session_df"] = sdf
-                        st.session_state["session_meta"] = {"source": f"Webcam ({det.backend})", "model": selected_model_key, **sstats}
+                        st.session_state["session_meta"] = {"source": f"Webcam ({det.backend})", "model": webcam_model, **sstats}
                         st.session_state["last_replay_sig"] = None
                         st.session_state["inspect_idx"] = max(0, len(sdf) - 1)
                         if sdf.empty:
                             show_notice(status_slot, f"<b>No Estimate:</b> Fewer than {win_sec:.0f} s of usable eye data were captured.")
                         else:
-                            dist_c = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
+                            dist_c = sdf["smoothed_state"].value_counts().reindex(session_levels(sdf), fill_value=0)
                             status_slot.markdown(
                                 render_notice_html(
                                     f"<b>Webcam Session Complete ({len(samples)} frames &rarr; {len(sdf)} windows):</b> "
-                                    f"Low: <b>{dist_c['Low']}</b> &middot; Medium: <b>{dist_c['Medium']}</b> &middot; High: <b>{dist_c['High']}</b>",
+                                    + " &middot; ".join(f"{name}: <b>{n}</b>" for name, n in dist_c.items()),
                                     tone="ok",
                                 ),
                                 unsafe_allow_html=True,
@@ -857,7 +880,7 @@ def main() -> None:
             )
         else:
             st.plotly_chart(plot_clinical_timeline(sdf, height=390), use_container_width=True, key="tab3_full_timeline")
-            dist = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0)
+            dist = sdf["smoothed_state"].value_counts().reindex(session_levels(sdf)).dropna()  # a 0% slice would print its label over the title
             bcol1, bcol2 = st.columns([1.0, 2.2])
             with bcol1:
                 pie = go.Figure(
@@ -865,7 +888,7 @@ def main() -> None:
                         labels=dist.index,
                         values=dist.values,
                         hole=0.54,
-                        marker=dict(colors=["#0B7A58", "#C25E00", "#BE1E26"], line=dict(color="#FFFFFF", width=2)),
+                        marker=dict(colors=[STATE_TOKENS[n]["trace"] for n in dist.index], line=dict(color="#FFFFFF", width=2)),
                         textinfo="label+percent",
                     )
                 )

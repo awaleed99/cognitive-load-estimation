@@ -44,10 +44,13 @@ Measured with the app's own engine on unseen people (`scripts/validate_input_pat
 | Eye video (the same clips drawn as video and measured back) | 67.0% | 58.2% | 21% | 77% | 85% |
 | Webcam (simulated: 30 fps, no pupil signal, noisy gaze) | 58.5% | 50.7% | 77% | 15% | 71% |
 
+**Two-level webcam (High / Not high)** uses its own model without pupil features (`scripts/train_webcam_two_level.py`). On the same kind of simulated webcam data and unseen people it gets
+**84%** of whole tasks correct (High 80%, Low 82%, Medium 91% recognised as such), 81% after about 20 s and 76% on its first estimate. Always giving one answer scores about 50%.
+
 Always answering "High" scores 50% on tasks and about 68% on 10 s windows.
 
 - **Replay is not causal:** each person is normalized over the whole recording, including parts that come later. Live use cannot do this.
-- **The webcam is a demo, not a measurement:** it cannot see pupil dilation and has never been validated on labelled webcam users.
+- **The webcam is a demo, not a measurement:** neither webcam option can see pupil dilation, and neither has been validated on labelled webcam users.
 - **Replaying a COLET participant in the dashboard looks better than these numbers,** because the deployed models were trained on those participants.
 - **Fixed task order:** every COLET recording is stored as Task 1 to 4, so difficulty may be partly confounded with time on task.
 - **The sample CSVs and eye videos** (`samples/`, from `scripts/make_samples.py`) are real COLET measurements; in the videos the eye is drawn from them (CC-BY-4.0, Ktistakis et al. 2022). They come from `colet-25` and, for `samples/upload_videos` (colour style, for trying the video upload), `colet-10`. Both were picked because models that never saw these people also classify all three clips correctly. That holds for only 5 of 47 people. The video reader has not been tested on real eye videos.
@@ -74,12 +77,13 @@ python -m venv .venv
 pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.6.0
 pip install -r requirements.txt
 
-# 2. Run Unit & Smoke Tests (25 tests, no camera required)
+# 2. Run Unit & Smoke Tests (27 tests, no camera required)
 pytest tests/test_pipeline.py -v
 
 # 3. Extract COLET v3 Features (from Zenodo 7766785 COLET_v3.zip in data/raw/colet/)
 python scripts/extract_colet.py
 python scripts/extract_colet_v2.py
+python scripts/train_webcam_two_level.py # train and score the High / Not high webcam model
 python scripts/validate_input_paths.py   # accuracy of replay / short clip / webcam-like input
 
 # 4. Run 47-Fold LOSO-CV Training (GBDT 1s/3s/10s + PatchTST 1s/3s/10s + Seeds 43 & 44)

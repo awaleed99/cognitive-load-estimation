@@ -13,11 +13,11 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from src.data.dataset_loader import CLASS_NAMES
+from src.inference.colet_stream import NOT_HIGH
 
 # High-acuity semantic state palette (all solid fills >= 5.3:1 contrast against #FFFFFF)
 STATE_TOKENS: Dict[str, Dict[str, str]] = {
     "Low": {
-        "index": "STATE 1/3",
         "code": "LOW",
         "solid": "#0B7A58",
         "solid_sub": "#D1FAE5",
@@ -28,7 +28,6 @@ STATE_TOKENS: Dict[str, Dict[str, str]] = {
         "desc": "Optimal / Comfortable Cognitive Workload",
     },
     "Medium": {
-        "index": "STATE 2/3",
         "code": "MEDIUM",
         "solid": "#A34E05",
         "solid_sub": "#FEF3C7",
@@ -39,7 +38,6 @@ STATE_TOKENS: Dict[str, Dict[str, str]] = {
         "desc": "Moderate Sustained Mental Engagement",
     },
     "High": {
-        "index": "STATE 3/3",
         "code": "HIGH",
         "solid": "#BE1E26",
         "solid_sub": "#FEE2E2",
@@ -49,7 +47,31 @@ STATE_TOKENS: Dict[str, Dict[str, str]] = {
         "trace": "#BE1E26",
         "desc": "Elevated Cognitive Overload & Fatigue Risk",
     },
+    NOT_HIGH: {
+        "code": "NOT HIGH",
+        "solid": "#2B5C8A",
+        "solid_sub": "#DBEAFE",
+        "tint_bg": "#EAF1F8",
+        "tint_border": "#2B5C8A",
+        "tint_ink": "#1F4568",
+        "trace": "#2B5C8A",
+        "desc": "Low or Medium Workload",
+    },
 }
+
+
+def session_levels(sdf: pd.DataFrame) -> List[str]:
+    """Level names of a session: the High / Not high webcam has two, everything else three."""
+    return [NOT_HIGH, "High"] if "prob_not_high" in sdf.columns else list(CLASS_NAMES)
+
+
+def _prob_col(name: str) -> str:
+    return "prob_" + name.lower().replace(" ", "_")
+
+
+def _state_index(name: str, levels: List[str]) -> str:
+    return f"STATE {levels.index(name) + 1}/{len(levels)}"
+
 
 TASK_PHASE_META = {
     "task-1": ("T1", "Task 1", "Low"),
@@ -490,15 +512,16 @@ def render_notice_html(body_html: str, tone: str = "info") -> str:
 
 def summarize_recording(sdf: pd.DataFrame) -> pd.Series:
     """Collapse a session into one result: mean model probability, every task weighted equally."""
-    cols = ["raw_prob_low", "raw_prob_medium", "raw_prob_high"]
-    probs = sdf.groupby("task_block")[cols].mean().mean().to_numpy()
+    levels = session_levels(sdf)
+    keys = [n.lower().replace(" ", "_") for n in levels]
+    probs = sdf.groupby("task_block")[[f"raw_prob_{k}" for k in keys]].mean().mean().to_numpy()
     blocks = sdf["task_block"].unique()
     row = {c: float(sdf[c].mean()) for c in ("pupil_dilation_z", "saccade_freq_hz", "fix_dur_mean_s", "blink_rate_bpm") if c in sdf}
-    state = CLASS_NAMES[int(probs.argmax())]
+    state = levels[int(probs.argmax())]
     row.update({
         "smoothed_state": state, "raw_state": state, "confidence": float(probs.max()), "timestamp_s": float(sdf["timestamp_s"].iloc[-1]),
         "task_block": str(blocks[0]) if len(blocks) == 1 else "",
-        "prob_low": float(probs[0]), "prob_medium": float(probs[1]), "prob_high": float(probs[2]), "whole_recording": True,
+        "whole_recording": True, **{f"prob_{k}": float(p) for k, p in zip(keys, probs)},
     })
     return pd.Series(row)
 
@@ -516,6 +539,7 @@ def render_acuity_horizon_html(
     conf = float(cur_row["confidence"])
     ts = float(cur_row["timestamp_s"])
     st_tok = STATE_TOKENS.get(state_name, STATE_TOKENS["Low"])
+    levels = session_levels(sdf)
 
     sensor_badge = sensor or ("WEBCAM PROXY" if is_proxy else "INFRARED 3D")
     cur_blk = str(cur_row.get("task_block", ""))
@@ -547,9 +571,9 @@ def render_acuity_horizon_html(
                 f'</div>'
             )
     else:
-        dist = sdf["smoothed_state"].value_counts().reindex(CLASS_NAMES, fill_value=0).to_dict()
+        dist = sdf["smoothed_state"].value_counts().reindex(levels, fill_value=0).to_dict()
         n_tot = max(1, len(sdf))
-        for cname in CLASS_NAMES:
+        for cname in levels:
             ctok = STATE_TOKENS[cname]
             cnt = int(dist[cname])
             is_act = (cname == state_name)
@@ -557,15 +581,15 @@ def render_acuity_horizon_html(
             act_cls = "phase-cell phase-cell-active" if is_act else "phase-cell"
             phase_cells.append(
                 f'<div class="{act_cls}" style="{bg_style}">'
-                f'  <div class="phase-head"><span>{ctok["index"]}</span><span>{cnt/n_tot*100:.0f}% OF STREAM</span></div>'
+                f'  <div class="phase-head"><span>{_state_index(cname, levels)}</span><span>{cnt/n_tot*100:.0f}% OF STREAM</span></div>'
                 f'  <div class="phase-state" style="color:{ctok["tint_ink"]};">{cname.upper()}</div>'
                 f'  <div class="phase-sub">{cnt} / {len(sdf)} windows</div>'
                 f'</div>'
             )
 
-    p_low = max(0.0, min(100.0, float(cur_row["prob_low"]) * 100.0))
-    p_med = max(0.0, min(100.0, float(cur_row["prob_medium"]) * 100.0))
-    p_high = max(0.0, 100.0 - p_low - p_med)
+    split = [(n, max(0.0, min(100.0, float(cur_row[_prob_col(n)]) * 100.0))) for n in levels]
+    split_labels = " &middot; ".join(f'<b style="color:{STATE_TOKENS[n]["tint_ink"]};">{n} {v:.1f}%</b>' for n, v in split)
+    split_bars = "".join(f'<div style="width:{v:.2f}%;background:{STATE_TOKENS[n]["trace"]};"></div>' for n, v in split)
 
     pupil_z = float(cur_row.get("pupil_dilation_z", 0.0))
     sac_hz = float(cur_row.get("saccade_freq_hz", 0.0))
@@ -596,7 +620,7 @@ def render_acuity_horizon_html(
         f'<section class="acuity-board" aria-label="Active Cognitive Load Status">'
         f'  <div class="acuity-stamp" style="background:{st_tok["solid"]};">'
         f'    <div class="acuity-stamp-top">'
-        f'      <span>{st_tok["index"]}</span>'
+        f'      <span>{_state_index(state_name, levels)}</span>'
         f'      <span class="acuity-sensor-tag">{sensor_badge}</span>'
         f'    </div>'
         f'    <div>'
@@ -613,13 +637,11 @@ def render_acuity_horizon_html(
         f'    <div class="phase-ribbon">{"".join(phase_cells)}</div>'
         f'    <div class="prob-bar-wrap">'
         f'      <div class="prob-bar-labels">'
-        f'        <span>{"AVERAGE" if whole else "EMA"} PROBABILITY SPLIT &mdash; <b style="color:#075E43;">Low {p_low:.1f}%</b> &middot; <b style="color:#7C3A03;">Medium {p_med:.1f}%</b> &middot; <b style="color:#99181E;">High {p_high:.1f}%</b></span>'
+        f'        <span>{"AVERAGE" if whole else "EMA"} PROBABILITY SPLIT &mdash; {split_labels}</span>'
         f'        <span>{len(sdf)} windows ({frames_total:,} samples @ 50 Hz)</span>'
         f'      </div>'
         f'      <div class="prob-track">'
-        f'        <div style="width:{p_low:.2f}%;background:#0B7A58;"></div>'
-        f'        <div style="width:{p_med:.2f}%;background:#C25E00;"></div>'
-        f'        <div style="width:{p_high:.2f}%;background:#BE1E26;"></div>'
+        f'        {split_bars}'
         f'      </div>'
         f'    </div>'
         f'    <div class="telemetry-lattice">'
@@ -692,20 +714,14 @@ def plot_clinical_timeline(history_df: pd.DataFrame, highlight_ts: Optional[floa
         ),
         row_heights=[0.58, 0.42],
     )
-    fig.add_trace(
-        go.Scatter(x=history_df["timestamp_s"], y=history_df["prob_low"], name="Low", line=dict(color="#0B7A58", width=2.6)),
-        row=1, col=1,
-    )
-    fig.add_trace(
-        go.Scatter(x=history_df["timestamp_s"], y=history_df["prob_medium"], name="Medium", line=dict(color="#C25E00", width=2.6)),
-        row=1, col=1,
-    )
-    fig.add_trace(
-        go.Scatter(x=history_df["timestamp_s"], y=history_df["prob_high"], name="High", line=dict(color="#BE1E26", width=2.6)),
-        row=1, col=1,
-    )
+    levels = session_levels(history_df)
+    for name in levels:
+        fig.add_trace(
+            go.Scatter(x=history_df["timestamp_s"], y=history_df[_prob_col(name)], name=name, line=dict(color=STATE_TOKENS[name]["trace"], width=2.6)),
+            row=1, col=1,
+        )
 
-    state_map = {"Low": 0, "Medium": 1, "High": 2}
+    state_map = {name: i for i, name in enumerate(levels)}
     if "ground_truth" in history_df.columns and history_df["ground_truth"].isin(CLASS_NAMES).any():
         fig.add_trace(
             go.Scatter(
@@ -751,7 +767,7 @@ def plot_clinical_timeline(history_df: pd.DataFrame, highlight_ts: Optional[floa
         fig.add_vline(x=highlight_ts, line_width=2.2, line_dash="dash", line_color="#162235")
 
     fig.update_yaxes(title_text="Probability", range=[0, 1.04], row=1, col=1)
-    fig.update_yaxes(tickvals=[0, 1, 2], ticktext=["Low", "Medium", "High"], range=[-0.32, 2.32], row=2, col=1)
+    fig.update_yaxes(tickvals=list(range(len(levels))), ticktext=levels, range=[-0.32, len(levels) - 0.68], row=2, col=1)
     fig.update_xaxes(title_text="Session Time (seconds)", row=2, col=1)
     apply_clinical_plotly_theme(fig, height=height)
     fig.update_layout(

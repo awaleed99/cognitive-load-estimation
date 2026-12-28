@@ -35,7 +35,7 @@ A zero-leakage, subject-independent eye-tracking workload telemetry console vali
 
 - **Project Title:** Real-Time Cognitive Load Estimation via Eye-Tracking & PatchTST (MSc in Advanced AI, 2026).
 - **Authors:** Abdel Rahman Waleed El Mikaati, Abdallah Salah, Abdallah Osama El Khateeb.
-- **Canonical State Vocabulary:** Three workload states — `Low`, `Medium`, and `High` — with clear semantic distinction and temporal hysteresis/EMA smoothing so rapid raw frame fluctuations remain inspectable without erratic UI flicker.
+- **Canonical State Vocabulary:** Three workload states — `Low`, `Medium`, and `High` — with clear semantic distinction and temporal hysteresis/EMA smoothing so rapid raw frame fluctuations remain inspectable without erratic UI flicker. The separate two-level webcam uses `High` and `Not high`, because a webcam cannot tell Low from Medium.
 
 ## Evidence on Hand
 
