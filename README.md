@@ -50,7 +50,7 @@ Always answering "High" scores 50% on tasks and about 68% on 10 s windows.
 - **The webcam is a demo, not a measurement:** it cannot see pupil dilation and has never been validated on labelled webcam users.
 - **Replaying a COLET participant in the dashboard looks better than these numbers,** because the deployed models were trained on those participants.
 - **Fixed task order:** every COLET recording is stored as Task 1 to 4, so difficulty may be partly confounded with time on task.
-- **The sample CSVs and eye videos** (`samples/`, from `scripts/make_samples.py`) are real COLET measurements; in the videos the eye is drawn from them (CC-BY-4.0, Ktistakis et al. 2022). They come from `colet-25`, picked because models that never saw this person also classify all three clips correctly. That holds for only 5 of 47 people. The video reader has not been tested on real eye videos.
+- **The sample CSVs and eye videos** (`samples/`, from `scripts/make_samples.py`) are real COLET measurements; in the videos the eye is drawn from them (CC-BY-4.0, Ktistakis et al. 2022). They come from `colet-25` and, for `samples/upload_videos` (colour style, for trying the video upload), `colet-10`. Both were picked because models that never saw these people also classify all three clips correctly. That holds for only 5 of 47 people. The video reader has not been tested on real eye videos.
 - Recordings without enough usable eye data give **no estimate** instead of a label.
 
 ---

@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import itertools
 import pytest
 import torch
 
@@ -457,8 +458,8 @@ def test_sample_eye_videos():
     from src.ui.clinical_board import summarize_recording
 
     model = CognitiveLoadPredictor(ROOT / "models/checkpoints/hybrid_ensemble_colet_v2_10s_z.ensemble.json", model_type="hybrid_ensemble")
-    for level in ("Low", "Medium", "High"):
-        cal, clip = split_rest(read_eye_video(ROOT / "samples" / "eye_videos" / f"{level.lower()}.mp4")[0])
+    for folder, level in itertools.product(("eye_videos", "upload_videos"), ("Low", "Medium", "High")):
+        cal, clip = split_rest(read_eye_video(ROOT / "samples" / folder / f"{level.lower()}.mp4")[0])
         sdf, _ = run_colet_stream_inference(clip, [], model, 10.0, normalization_mode="reference_calibrated", calibration=cal)
         assert summarize_recording(sdf)["smoothed_state"] == level
 
