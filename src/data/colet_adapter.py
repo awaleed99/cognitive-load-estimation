@@ -84,8 +84,9 @@ def _align_colet_trial(npz_path: Path) -> Tuple[pd.DataFrame, float]:
 def load_colet_recordings(
     colet_dir: str | Path = "data/processed/colet",
     label_mode: str = "task_3class",
+    subject_filter: Optional[str] = None,
 ) -> Tuple[List[SubjectRecording], pd.DataFrame]:
-    """Load all 47 COLET v3 subjects into SubjectRecordings (one recording per subject).
+    """Load COLET v3 subjects into SubjectRecordings (one recording per subject).
 
     label_mode options:
       - 'task_3class': Task 1=Low (0), Task 2=Medium (1), Task 3&4=High (2)
@@ -110,6 +111,9 @@ def load_colet_recordings(
         mdf["label"] = mdf["label"].astype(int)
     else:
         raise ValueError(f"Unknown label_mode: {label_mode}")
+
+    if subject_filter is not None:
+        mdf = mdf[mdf["subject_id"] == subject_filter].copy()
 
     recordings: List[SubjectRecording] = []
     for sub_id, grp in mdf.groupby("subject_id"):

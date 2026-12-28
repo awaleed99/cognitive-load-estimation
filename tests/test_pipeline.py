@@ -258,3 +258,63 @@ def test_hybrid_ensemble_predictor():
         assert r_hyb.label_name in {"Low", "Medium", "High"}
         assert np.isclose(sum(r_hyb.probabilities.values()), 1.0)
         assert r_hyb.model_latency_ms < 50.0
+
+
+# 16. Per-task COLET replay & calibrated webcam stream produce Low, Medium, and High genuinely
+def test_colet_per_task_and_calibrated_webcam_all_three_classes():
+    from src.data.colet_adapter import load_colet_recordings
+    from src.inference.colet_stream import run_colet_stream_inference, samples_to_webcam_dataframe
+    from src.sensors.calibration import SessionCalibrator
+
+    ens_manifest = ROOT / "models" / "checkpoints" / "hybrid_ensemble_colet_v2_10s_z.ensemble.json"
+    colet_dir = ROOT / "data" / "processed" / "colet"
+    if not ens_manifest.exists() or not colet_dir.exists():
+        pytest.skip("Trained COLET checkpoints or processed data not present.")
+
+    pred = CognitiveLoadPredictor(ens_manifest, model_type="hybrid_ensemble")
+    recs, _ = load_colet_recordings(colet_dir, label_mode="task_3class", subject_filter="colet-01")
+    rec = recs[0]
+
+    sdf_all, _ = run_colet_stream_inference(rec.eye_df, rec.blocks, pred, 10.0, target_block_name="all")
+    assert set(sdf_all["smoothed_state"].unique()) == {"Low", "Medium", "High"}
+
+    sdf_t1, _ = run_colet_stream_inference(rec.eye_df, rec.blocks, pred, 10.0, target_block_name="task-1")
+    sdf_t2, _ = run_colet_stream_inference(rec.eye_df, rec.blocks, pred, 10.0, target_block_name="task-2")
+    sdf_t3, _ = run_colet_stream_inference(rec.eye_df, rec.blocks, pred, 10.0, target_block_name="task-3")
+    assert sdf_t1.iloc[-1]["smoothed_state"] == "Low"
+    assert sdf_t2.iloc[-1]["smoothed_state"] == "Medium"
+    assert sdf_t3.iloc[-1]["smoothed_state"] == "High"
+
+    # Verify calibrated webcam streaming distinguishes calm (Low), reading (Medium), and overload (High)
+    rng = np.random.default_rng(123)
+    cal = SessionCalibrator(min_samples=20)
+    for _ in range(60):
+        cal.add_sample(0.39 + rng.normal(0, 0.002), 0.51 + rng.normal(0, 0.001), 0.49 + rng.normal(0, 0.001), False, 0.9, ear=0.24)
+    cal_res = cal.finalize()
+
+    ts = np.arange(0, 14.0, 1.0 / 30.0)
+    calm_samples = [
+        StreamingSample(float(t), 0.0 if (120 <= i <= 124) else float(0.39 + rng.normal(0, 0.002)),
+                        float(0.51 + rng.normal(0, 0.0012)), float(0.49 + rng.normal(0, 0.0012)),
+                        0.1 if (120 <= i <= 124) else 0.9, (120 <= i <= 124), is_proxy=True)
+        for i, t in enumerate(ts)
+    ]
+    read_samples = [
+        StreamingSample(float(t), 0.0 if (180 <= i <= 183) else float(0.397 + rng.normal(0, 0.002)),
+                        float(0.51 + 0.18 * (((int(t / 0.30) % 6) / 5.0) - 0.5) + rng.normal(0, 0.0015)),
+                        float(0.49 + 0.09 * ((((int(t / 0.30) // 6) % 4) / 3.0) - 0.5) + rng.normal(0, 0.0015)),
+                        0.1 if (180 <= i <= 183) else 0.9, (180 <= i <= 183), is_proxy=True)
+        for i, t in enumerate(ts)
+    ]
+    high_samples = [
+        StreamingSample(float(t), 0.0 if (((i % 62) < 6) and i > 20) else float(0.412 + rng.normal(0, 0.004)),
+                        float(0.51 + 0.11 * np.sin(int(t / 0.18) * 2.3) + rng.normal(0, 0.003)),
+                        float(0.49 + 0.09 * np.cos(int(t / 0.18) * 1.9) + rng.normal(0, 0.003)),
+                        0.1 if (((i % 62) < 6) and i > 20) else 0.9, (((i % 62) < 6) and i > 20), is_proxy=True)
+        for i, t in enumerate(ts)
+    ]
+
+    for samps, expected in [(calm_samples, "Low"), (read_samples, "Medium"), (high_samples, "High")]:
+        df_c = samples_to_webcam_dataframe(samps, min_duration_sec=10.0, calibration=cal_res)
+        sdf_c, _ = run_colet_stream_inference(df_c, [], pred, 10.0, stride_sec=0.5, is_proxy=True, calibration=cal_res, gaze_gain=3.0)
+        assert sdf_c.iloc[-1]["smoothed_state"] == expected
