@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import json
+import tempfile
 import os
 import sys
 import time
@@ -37,6 +38,7 @@ if str(ROOT) not in sys.path:
 from src.data.colet_adapter import load_colet_recordings
 from src.data.dataset_loader import CLASS_NAMES
 from src.features.extraction import FEATURE_DICTIONARY
+from src.data.eye_video import read_eye_video, split_rest
 from src.inference.colet_stream import (
     run_colet_stream_inference,
     samples_to_webcam_dataframe,
@@ -232,6 +234,70 @@ def render_participant_table() -> None:
     )
 
 
+SAMPLE_VIDEOS = {"Low sample": "low.mp4", "Medium sample": "medium.mp4", "High sample": "high.mp4"}
+
+
+def render_eye_video_input(predictor, model_key: str, win_sec: float, ema_alpha: float, hysteresis: int) -> None:
+    """Pick a saved sample or upload a close-up eye video, then classify what is measured in it."""
+    choice = st.radio("Video", [*SAMPLE_VIDEOS, "Upload my own video"], horizontal=True, key="eye_video_choice")
+    if choice in SAMPLE_VIDEOS:
+        path = ROOT / "samples" / "eye_videos" / SAMPLE_VIDEOS[choice]
+        name, data = path.name, path.read_bytes() if path.exists() else None
+        show_notice(
+            st,
+            "<b>Sample videos:</b> the eye is drawn, but its pupil size, eye movements and blinks are real measurements of one COLET participant. "
+            "The model sees only what is measured in the video, not its name.",
+            tone="info",
+        )
+    else:
+        up = st.file_uploader("Upload a close-up video of one eye", type=["mp4", "mov", "avi", "m4v", "webm"])
+        name, data = (up.name, up.getvalue()) if up is not None else ("", None)
+        show_notice(
+            st,
+            "<b>What works:</b> one eye filling the picture, the black pupil clearly darker than the iris, at least 20 frames per second. "
+            f"Start with 3 s of calm rest, then at least {win_sec:.0f} s of a task. An infrared eye camera works best; "
+            "a normal phone video of a dark eye usually cannot show the pupil. Your video is not stored.",
+            tone="info",
+        )
+
+    sig = (choice, name, len(data) if data else 0)
+    if st.session_state.get("eye_video_sig") != sig:
+        clear_session()
+        st.session_state["eye_video_sig"] = sig
+    if not data:
+        return
+    v_col, _ = st.columns([1, 1.6])
+    v_col.video(data)
+    if predictor is None or not st.button("Analyze Eye Video", type="primary"):
+        return
+    clear_session()
+    try:
+        with st.spinner("Measuring the pupil in every frame..."), tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / f"video{Path(name).suffix}"
+            f.write_bytes(data)
+            eye_df, info = read_eye_video(f)
+        cal, task_df = split_rest(eye_df)
+        if task_df.empty:
+            raise ValueError("The video ends before the 3 s of rest are over.")
+        sdf, stats = run_colet_stream_inference(
+            task_df, [], predictor, win_sec, ema_alpha=ema_alpha, hysteresis=hysteresis,
+            normalization_mode="reference_calibrated", calibration=cal,
+        )
+    except Exception as exc:
+        show_notice(st, f"<b>Could not analyze this video:</b> {html.escape(str(exc))}")
+        return
+    if sdf.empty:
+        show_notice(st, f"<b>No Estimate:</b> After the 3 s of rest, the video needs at least {win_sec:.0f} s with the pupil visible.")
+        return
+    st.session_state["session_df"] = sdf
+    st.session_state["session_meta"] = {"source": name, "model": model_key, "is_proxy": False, "sensor": "EYE VIDEO", **stats}
+    show_notice(
+        st,
+        f"<b>Video measured:</b> pupil found in {info['tracked_fraction'] * 100:.0f}% of frames, resting pupil {cal.pupil_baseline_mean:.1f} mm.",
+        tone="ok",
+    )
+
+
 def show_notice(slot, body_html: str, tone: str = "warn") -> None:
     slot.markdown(render_notice_html(body_html, tone=tone), unsafe_allow_html=True)
 
@@ -361,6 +427,7 @@ def main() -> None:
                 "Prerecorded COLET v3 Subject (47 Subjects, 3D Pupil)",
                 "Live Webcam (MediaPipe / OpenCV Proxy)",
                 "Upload Eye-Tracking CSV",
+                "Eye Video (Close-up)",
             ],
             horizontal=True,
         )
@@ -486,6 +553,9 @@ def main() -> None:
                     st.session_state["session_meta"] = {"source": uploaded.name, "model": selected_model_key, "is_proxy": False, **sstats}
                     st.session_state["last_replay_sig"] = None
                     st.session_state["inspect_idx"] = max(0, len(sdf) - 1)
+
+        elif mode.startswith("Eye Video"):
+            render_eye_video_input(predictor, selected_model_key, win_sec, ema_alpha, hysteresis)
 
         else:
             st.markdown(
@@ -789,6 +859,7 @@ def main() -> None:
                     cur_row,
                     is_proxy=bool(smeta.get("is_proxy", False)),
                     frames_total=int(smeta.get("frames", 0)),
+                    sensor=smeta.get("sensor"),
                 ),
                 unsafe_allow_html=True,
             )

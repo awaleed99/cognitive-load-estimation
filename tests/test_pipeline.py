@@ -420,3 +420,44 @@ def test_whole_recording_result():
     one = sdf[sdf["task_block"] == "task-3"].reset_index(drop=True)
     assert summarize_recording(one)["smoothed_state"] == "High"
     assert "Showing: Task 3, whole recording" in render_acuity_horizon_html(one, summarize_recording(one), False, 10)
+
+
+# 23. Pupil size, eye movement and blinks survive the round trip through eye images
+def test_eye_video_measurement():
+    from src.data.eye_video import measure_frames, render_eye_frame
+
+    t = np.arange(0, 6, 1 / 50)
+    pupil, gaze, closed = 4 + 0.5 * np.sin(t), 0.5 + 0.1 * np.sin(2 * t), (t > 2) & (t < 2.2)
+    df, info = measure_frames((ti, render_eye_frame(p, g, 0.5, c)) for ti, p, g, c in zip(t, pupil, gaze, closed))
+    seen = df["pupil_size"].to_numpy() > 0
+    assert np.array_equal(seen, ~closed)
+    assert np.abs(df["pupil_size"].to_numpy() - pupil)[seen].max() < 0.2
+    assert np.corrcoef(df["x_coordinate"][seen], gaze[seen])[0, 1] > 0.99
+
+
+# 24. Videos without a measurable pupil are refused, never labelled
+def test_unusable_eye_videos_are_refused():
+    from src.data.eye_video import measure_frames, read_eye_video, render_eye_frame
+
+    rng = np.random.default_rng(0)
+    dark_eye = render_eye_frame(4.0, 0.5, 0.5, False)
+    dark_eye[dark_eye == 115] = 30  # iris almost as dark as the pupil
+    for frame in (rng.integers(0, 255, (300, 400), np.uint8), render_eye_frame(4.0, 0.5, 0.5, True), dark_eye):
+        with pytest.raises(ValueError):
+            measure_frames((i / 50, frame) for i in range(100))
+    with pytest.raises(ValueError):
+        read_eye_video(ROOT / "README.md")
+
+
+# 25. The bundled sample videos give their own level through the full video path
+def test_sample_eye_videos():
+    from src.data.eye_video import read_eye_video, split_rest
+    from src.inference.colet_stream import run_colet_stream_inference
+    from src.inference.predictor import CognitiveLoadPredictor
+    from src.ui.clinical_board import summarize_recording
+
+    model = CognitiveLoadPredictor(ROOT / "models/checkpoints/hybrid_ensemble_colet_v2_10s_z.ensemble.json", model_type="hybrid_ensemble")
+    for level in ("Low", "Medium", "High"):
+        cal, clip = split_rest(read_eye_video(ROOT / "samples" / "eye_videos" / f"{level.lower()}.mp4")[0])
+        sdf, _ = run_colet_stream_inference(clip, [], model, 10.0, normalization_mode="reference_calibrated", calibration=cal)
+        assert summarize_recording(sdf)["smoothed_state"] == level

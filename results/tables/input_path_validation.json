@@ -71,5 +71,29 @@
       },
       "always_high_accuracy": 0.5
     }
+  },
+  "eye_video": {
+    "window": {
+      "n": 7239,
+      "accuracy": 0.7098,
+      "macro_f1": 0.5472,
+      "recall": {
+        "Low": 0.2889,
+        "Medium": 0.5779,
+        "High": 0.8438
+      },
+      "always_high_accuracy": 0.6888
+    },
+    "trial": {
+      "n": 188,
+      "accuracy": 0.6702,
+      "macro_f1": 0.5816,
+      "recall": {
+        "Low": 0.2128,
+        "Medium": 0.766,
+        "High": 0.8511
+      },
+      "always_high_accuracy": 0.5
+    }
   }
 }
