@@ -5,8 +5,9 @@ different (baseline-calibrated) normalization, so they are scored here separatel
   replay      full 4-task infrared session, normalized over the whole session
   short_clip  one infrared task at a time, normalized to a 3 s resting baseline
   webcam_sim  one task at a time, degraded to webcam quality (src/data/webcam_sim.py)
+  eye_video   short_clip drawn as an eye video and measured back from the images (src/data/eye_video.py)
 Models (one PatchTST seed + GBDT) are trained on replay inputs of other people only, 10-fold.
-Writes results/tables/input_path_validation.json and participant_results.csv (replay, per person). Runtime: about 2 minutes on 4 CPU cores.
+Writes results/tables/input_path_validation.json and participant_results.csv (replay, per person). Runtime: about 9 minutes on 4 CPU cores.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ import torch
 
 from src.data.colet_adapter import load_colet_recordings
 from src.data.dataset_loader import CLASS_NAMES
+from src.data.eye_video import measure_frames, recording_frames
 from src.data.webcam_sim import SIM_CALIBRATION, WEBCAM_GAZE_GAIN, simulate_webcam
 from src.evaluation.metrics import compute_classification_metrics
 from src.inference.colet_stream import run_colet_stream_inference
@@ -38,7 +40,7 @@ from src.sensors.calibration import CalibrationResult
 
 torch.set_num_threads(1)
 WIN, FOLDS, SEED, REST_SEC = 10.0, 10, 42, 3.0
-PATHS = ("replay", "short_clip", "webcam_sim")
+PATHS = ("replay", "short_clip", "webcam_sim", "eye_video")
 REF = json.loads((ROOT / "models" / "checkpoints" / "patchtst_colet_v2_10s_z.json").read_text(encoding="utf-8"))
 DATA: dict = {}
 
@@ -77,11 +79,16 @@ def extract(sub: str):
             clip = eye[(eye["time"] >= t0) & (eye["time"] <= blk.end_time_s)]
             if len(clip) < 50 or clip["time"].iloc[-1] - clip["time"].iloc[0] < WIN + 0.1:
                 continue
+            clip_cal = SIM_CALIBRATION if cam else cal
+            if cam:
+                clip = simulate_webcam(clip, rng)
+            elif path == "eye_video":
+                clip = measure_frames(recording_frames(clip))[0]
             r = _InputRecorder()
             run_colet_stream_inference(
-                simulate_webcam(clip, rng) if cam else clip, [], r, WIN, is_proxy=cam,
+                clip, [], r, WIN, is_proxy=cam,
                 normalization_mode="reference_calibrated",
-                calibration=SIM_CALIBRATION if cam else cal, gaze_gain=WEBCAM_GAZE_GAIN,
+                calibration=clip_cal, gaze_gain=WEBCAM_GAZE_GAIN,
             )
             seqs += r.seq
             tabs += r.tab

@@ -520,6 +520,7 @@ def render_acuity_horizon_html(
     cur_row: pd.Series,
     is_proxy: bool,
     frames_total: int,
+    sensor: Optional[str] = None,
 ) -> str:
     """Render the signature Workload Acuity Horizon Board (state block + T1-T4 phase ribbon + tabular telemetry)."""
     state_name = str(cur_row["smoothed_state"])
@@ -528,7 +529,7 @@ def render_acuity_horizon_html(
     ts = float(cur_row["timestamp_s"])
     st_tok = STATE_TOKENS.get(state_name, STATE_TOKENS["Low"])
 
-    sensor_badge = "WEBCAM PROXY" if is_proxy else "INFRARED 3D"
+    sensor_badge = sensor or ("WEBCAM PROXY" if is_proxy else "INFRARED 3D")
     cur_blk = str(cur_row.get("task_block", ""))
 
     # Build T1-T4 phase ribbon if COLET tasks exist, else session window distribution ribbon
@@ -637,7 +638,7 @@ def render_acuity_horizon_html(
         f'      <div class="tel-cell">'
         f'        <div class="tel-lbl">Pupil Dilation Z</div>'
         f'        <div class="tel-val">{pupil_z:+.2f} &sigma;</div>'
-        f'        <div class="tel-sub">{"Iris proxy" if is_proxy else "3D mm baseline"}</div>'
+        f'        <div class="tel-sub">{"Iris proxy" if is_proxy else ("From video" if sensor else "3D mm baseline")}</div>'
         f'      </div>'
         f'      <div class="tel-cell">'
         f'        <div class="tel-lbl">Saccade &amp; Fixation</div>'
@@ -647,7 +648,7 @@ def render_acuity_horizon_html(
         f'      <div class="tel-cell">'
         f'        <div class="tel-lbl">Blink Density</div>'
         f'        <div class="tel-val">{blink_bpm:.1f} /m</div>'
-        f'        <div class="tel-sub">{"Adaptive EAR" if is_proxy else "Pupil Core"}</div>'
+        f'        <div class="tel-sub">{"Adaptive EAR" if is_proxy else ("From video" if sensor else "Pupil Core")}</div>'
         f'      </div>'
         f'      <div class="tel-cell">'
         f'        <div class="tel-lbl">CPU Inference</div>'
