@@ -345,6 +345,9 @@ def get_clinical_stylesheet() -> str:
         border: 1px solid rgba(255, 255, 255, 0.55);
         background: rgba(0, 0, 0, 0.16);
       }
+      .acuity-showing {
+        font-size: 1.05rem; font-weight: 700; color: #FFFFFF; margin-bottom: 0.35rem;
+      }
       .acuity-word {
         font-size: 3.35rem; font-weight: 800; letter-spacing: -0.03em;
         line-height: 1.0; margin: 0.55rem 0 0.35rem 0; color: #FFFFFF;
@@ -573,6 +576,11 @@ def render_acuity_horizon_html(
         tc, _, gtn = TASK_PHASE_META[cur_blk]
         context_tag = f"{tc} (GT {gtn}) &middot; t = {ts:.1f}s"
 
+    # Say plainly that the large state is one moment, not a verdict on the whole recording
+    showing = f"moment {sdf.index.get_loc(cur_row.name) + 1} of {len(sdf)}"
+    if cur_blk in TASK_PHASE_META:
+        showing = f"Task {cur_blk.split('-')[1]}, {showing}"
+
     return (
         f'<section class="acuity-board" aria-label="Active Cognitive Load Status">'
         f'  <div class="acuity-stamp" style="background:{st_tok["solid"]};">'
@@ -581,6 +589,7 @@ def render_acuity_horizon_html(
         f'      <span class="acuity-sensor-tag">{sensor_badge}</span>'
         f'    </div>'
         f'    <div>'
+        f'      <div class="acuity-showing">Showing: {showing}</div>'
         f'      <div class="acuity-word">{st_tok["code"]}</div>'
         f'      <div class="acuity-desc" style="color:{st_tok["solid_sub"]};">{st_tok["desc"]}</div>'
         f'    </div>'
