@@ -50,7 +50,7 @@ Always answering "High" scores 50% on tasks and about 68% on 10 s windows.
 - **The webcam is a demo, not a measurement:** it cannot see pupil dilation and has never been validated on labelled webcam users.
 - **Replaying a COLET participant in the dashboard looks better than these numbers,** because the deployed models were trained on those participants.
 - **Fixed task order:** every COLET recording is stored as Task 1 to 4, so difficulty may be partly confounded with time on task.
-- **The sample eye videos** (`samples/eye_videos`, from `scripts/make_eye_videos.py`) are drawn from real COLET measurements (CC-BY-4.0, Ktistakis et al. 2022) of `colet-25`, picked because models that never saw this person also classify all three clips correctly. That holds for only 5 of 47 people. The video reader has not been tested on real eye videos.
+- **The sample CSVs and eye videos** (`samples/`, from `scripts/make_samples.py`) are real COLET measurements; in the videos the eye is drawn from them (CC-BY-4.0, Ktistakis et al. 2022). They come from `colet-25`, picked because models that never saw this person also classify all three clips correctly. That holds for only 5 of 47 people. The video reader has not been tested on real eye videos.
 - Recordings without enough usable eye data give **no estimate** instead of a label.
 
 ---
@@ -74,7 +74,7 @@ python -m venv .venv
 pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.6.0
 pip install -r requirements.txt
 
-# 2. Run Unit & Smoke Tests (24 tests, no camera required)
+# 2. Run Unit & Smoke Tests (27 tests, no camera required)
 pytest tests/test_pipeline.py -v
 
 # 3. Extract COLET v3 Features (from Zenodo 7766785 COLET_v3.zip in data/raw/colet/)

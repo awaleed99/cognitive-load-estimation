@@ -461,3 +461,18 @@ def test_sample_eye_videos():
         cal, clip = split_rest(read_eye_video(ROOT / "samples" / "eye_videos" / f"{level.lower()}.mp4")[0])
         sdf, _ = run_colet_stream_inference(clip, [], model, 10.0, normalization_mode="reference_calibrated", calibration=cal)
         assert summarize_recording(sdf)["smoothed_state"] == level
+
+
+# 26. Each bundled CSV holds measurements only, and the app works out its level
+@pytest.mark.parametrize("level", ["Low", "Medium", "High"])
+def test_sample_csvs(level):
+    from streamlit.testing.v1 import AppTest
+
+    df = pd.read_csv(ROOT / "samples" / "eye_tracking_csv" / f"{level.lower()}.csv")
+    assert list(df.columns) == ["time", "pupil_size", "x_coordinate", "y_coordinate", "confidence"]
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    at.radio[0].set_value("Upload Eye-Tracking CSV").run()
+    at.radio(key="csv_choice").set_value(f"{level} sample").run()
+    next(b for b in at.button if b.label == "Evaluate Recording").click().run()
+    assert not at.exception
+    assert any("Showing: whole recording" in m.value and f">{level.upper()}</div>" in m.value.split("acuity-word")[1][:20] for m in at.markdown if "acuity-word" in m.value and "Showing" in m.value)

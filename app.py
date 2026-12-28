@@ -9,6 +9,7 @@ PatchTST FP32, PatchTST INT8, GBDT Baseline), real eye-tracking recordings
 from __future__ import annotations
 
 import html
+import io
 import json
 import tempfile
 import os
@@ -234,6 +235,7 @@ def render_participant_table() -> None:
     )
 
 
+SAMPLE_CSVS = {"Low sample": "low.csv", "Medium sample": "medium.csv", "High sample": "high.csv"}
 SAMPLE_VIDEOS = {"Low sample": "low.mp4", "Medium sample": "medium.mp4", "High sample": "high.mp4"}
 
 
@@ -521,21 +523,34 @@ def main() -> None:
                     prog.empty()
 
         elif mode.startswith("Upload"):
-            uploaded = st.file_uploader(
-                "Upload Eye-Tracking CSV (required columns: time, pupil_size, x_coordinate, y_coordinate, confidence)",
-                type=["csv"],
-            )
+            csv_choice = st.radio("Recording", [*SAMPLE_CSVS, "Upload my own CSV"], horizontal=True, key="csv_choice")
+            if csv_choice in SAMPLE_CSVS:
+                sample = ROOT / "samples" / "eye_tracking_csv" / SAMPLE_CSVS[csv_choice]
+                csv_name, csv_data = sample.name, sample.read_bytes() if sample.exists() else None
+            else:
+                up = st.file_uploader(
+                    "Upload Eye-Tracking CSV (required columns: time, pupil_size, x_coordinate, y_coordinate, confidence)",
+                    type=["csv"],
+                )
+                csv_name, csv_data = (up.name, up.getvalue()) if up is not None else ("", None)
+            csv_sig = (csv_choice, csv_name, len(csv_data) if csv_data else 0)
+            if st.session_state.get("csv_sig") != csv_sig:
+                clear_session()
+                st.session_state["csv_sig"] = csv_sig
             show_notice(
                 st,
+                "<b>Sample recordings:</b> real measurements of one COLET participant (3 s of rest, then one task). "
+                "The model works out the level from the measurements; the file does not contain the answer."
+                if csv_choice in SAMPLE_CSVS else
                 "<b>Format:</b> time in seconds, pupil size in millimetres (1.2 to 10), gaze and confidence in 0 to 1. "
                 "Under 90 s, the first 3 s must be calm rest (used as the baseline). From 90 s, the recording is compared with itself, "
                 f"so it must contain both easy and hard periods.<br/><b>Short clips:</b> {accuracy_note('short_clip')}",
                 tone="info",
             )
-            if uploaded is not None and predictor is not None:
-                if st.button("Evaluate Uploaded Recording", type="primary"):
+            if csv_data is not None and predictor is not None:
+                if st.button("Evaluate Recording", type="primary"):
                     try:
-                        raw_df = pd.read_csv(uploaded)
+                        raw_df = pd.read_csv(io.BytesIO(csv_data))
                         sdf, sstats = run_colet_stream_inference(
                             raw_df, [], predictor, win_sec, ema_alpha=ema_alpha, hysteresis=hysteresis, stride_sec=1.0, is_proxy=False
                         )
@@ -550,7 +565,7 @@ def main() -> None:
                                 f"(recording: {sstats['duration_s']:.1f} s; windows rejected for missing data: {sstats['rejected_windows']}).",
                             )
                     st.session_state["session_df"] = sdf
-                    st.session_state["session_meta"] = {"source": uploaded.name, "model": selected_model_key, "is_proxy": False, **sstats}
+                    st.session_state["session_meta"] = {"source": csv_name, "model": selected_model_key, "is_proxy": False, **sstats}
                     st.session_state["last_replay_sig"] = None
                     st.session_state["inspect_idx"] = max(0, len(sdf) - 1)
 
