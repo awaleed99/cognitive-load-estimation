@@ -31,6 +31,8 @@ from src.inference.predictor import CognitiveLoadPredictor
 from src.sensors.calibration import CalibrationResult
 
 ROOT = Path(__file__).resolve().parents[2]
+# Windows with less usable eye data than this are never classified (same rule as training extraction).
+MIN_VALID_FRACTION = 0.4
 PRIORS_PATH = ROOT / "models" / "configs" / "colet_v2_reference_priors.json"
 DROP_TAB_COLS = {"pupil_dilation", "pupil_dilation_z", "confidence_mean", "gaze_x_mean", "gaze_y_mean"}
 
@@ -77,6 +79,18 @@ def run_colet_stream_inference(
     """Run COLET v2 9-channel / 44-feature inference on prerecorded, uploaded, or webcam streams."""
     priors = load_reference_priors()
     tab_col_order: List[str] = list(priors["tab_col_order"])
+
+    if not blocks:
+        # Uploads and live capture: reject unusable input instead of returning a confident wrong label
+        if eye_df.empty:
+            raise ValueError("The recording contains no samples.")
+        if not is_proxy and "pupil_size" in eye_df.columns:
+            seen = pd.to_numeric(eye_df["pupil_size"], errors="coerce").to_numpy(dtype=np.float64)
+            seen = seen[np.isfinite(seen) & (seen > 0)]
+            if seen.size and not 1.2 <= float(np.median(seen)) <= 10.0:
+                raise ValueError(
+                    f"pupil_size must be the pupil diameter in millimetres (1.2-10); the median here is {np.median(seen):.3g}."
+                )
 
     work_df = eye_df.copy()
     if is_proxy and calibration is not None and calibration.n_samples >= 5:
@@ -222,6 +236,12 @@ def run_colet_stream_inference(
             float(np.mean(gy[sl])),
         ))
 
+    rejected_windows = 0
+    last_window_valid = False
+
+    def _is_usable(pos_idx: int) -> bool:
+        return float(1.0 - np.mean(bm[pos_idx:pos_idx + win_len])) >= MIN_VALID_FRACTION
+
     if blocks:
         # Extract pure within-task windows (never straddling synthetic 2.0s inter-task concatenation gaps)
         for blk in blocks:
@@ -231,13 +251,21 @@ def run_colet_stream_inference(
             pos, i1 = int(idx_b[0]), int(idx_b[-1]) + 1
             gt_lbl_b = CLASS_NAMES[blk.label]
             while pos + win_len <= i1:
-                if float(1.0 - np.mean(bm[pos:pos + win_len])) >= 0.4:
+                last_window_valid = _is_usable(pos)
+                if last_window_valid:
                     _append_window(pos, blk.block_name, gt_lbl_b)
+                else:
+                    rejected_windows += 1
                 pos += stride_len
     else:
         pos = 0
         while pos + win_len <= len(t):
-            _append_window(pos, "live", "Unlabeled")
+            # No face / closed eyes / tracker dropout must yield "no estimate", not a class label
+            last_window_valid = _is_usable(pos)
+            if last_window_valid:
+                _append_window(pos, "live", "Unlabeled")
+            else:
+                rejected_windows += 1
             pos += stride_len
 
     if not tab_rows:
@@ -248,6 +276,9 @@ def run_colet_stream_inference(
             "is_proxy": is_proxy,
             "window_sec": window_sec,
             "normalization_mode": use_mode,
+            "duration_s": dur_total,
+            "rejected_windows": rejected_windows,
+            "last_window_valid": last_window_valid,
         }
 
     tab_df = pd.DataFrame(tab_rows).reindex(columns=tab_col_order, fill_value=0.0).fillna(0.0).astype(np.float32)
@@ -346,20 +377,17 @@ def run_colet_stream_inference(
         "window_sec": window_sec,
         "normalization_mode": use_mode,
         "target_block": target_block_name or "all",
+        "duration_s": dur_total,
+        "rejected_windows": rejected_windows,
+        "last_window_valid": last_window_valid,
     }
     return pd.DataFrame(out_rows), stats
 
 
-def samples_to_webcam_dataframe(
-    samples: list,
-    min_duration_sec: float = 0.0,
-    calibration: Optional[CalibrationResult] = None,
-) -> pd.DataFrame:
+def samples_to_webcam_dataframe(samples: list) -> pd.DataFrame:
     """Convert `StreamingSample` webcam readings into a clean eye_df preserving EAR blinks.
 
-    If `min_duration_sec > actual_span` and a `calibration` baseline exists, prepends
-    calm baseline padding before t=0 so live real-time inference can emit responsive
-    predictions after ~2.5s of capture even when using a 10s model window.
+    Only measured frames are returned: a window is never filled up with artificial "calm" data.
     """
     rows = []
     for s in samples:
@@ -376,19 +404,4 @@ def samples_to_webcam_dataframe(
     if not rows:
         return pd.DataFrame(columns=["time", "pupil_size", "x_coordinate", "y_coordinate", "confidence"])
 
-    df = pd.DataFrame(rows).sort_values("time").reset_index(drop=True)
-    span = float(df["time"].iloc[-1] - df["time"].iloc[0])
-    if min_duration_sec > 0 and span < (min_duration_sec + 0.15) and calibration is not None and calibration.n_samples >= 5:
-        need = (min_duration_sec + 0.25) - span
-        t0 = float(df["time"].iloc[0])
-        pad_ts = np.arange(t0 - need, t0 - 0.02, 1.0 / 30.0)
-        if pad_ts.size > 0:
-            pad_df = pd.DataFrame({
-                "time": pad_ts,
-                "pupil_size": np.full(pad_ts.size, calibration.pupil_baseline_mean, dtype=np.float64),
-                "x_coordinate": np.full(pad_ts.size, calibration.gaze_center_x, dtype=np.float64),
-                "y_coordinate": np.full(pad_ts.size, calibration.gaze_center_y, dtype=np.float64),
-                "confidence": np.full(pad_ts.size, 0.9, dtype=np.float64),
-            })
-            df = pd.concat([pad_df, df], ignore_index=True)
-    return df
+    return pd.DataFrame(rows).sort_values("time").reset_index(drop=True)

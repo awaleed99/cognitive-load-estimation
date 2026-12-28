@@ -32,6 +32,25 @@ Non-intrusive, real-time three-class cognitive-load estimation (**Low**, **Mediu
   - **Hybrid Ensemble (`PatchTST x3 + GBDT`, default):** **`15.537 ms` mean** (`20.460 ms` P95) model-only; **`17.696 ms` mean** (`22.662 ms` P95) end-to-end no-cam.
   - Live Webcam `mediapipe_face_mesh`: **`8.611 ms` mean** (`10.629 ms` P95).
 
+### Accuracy per dashboard input (read this before a live demo)
+
+The table above covers **full-session replay only**. The other inputs are normalized differently and are less accurate.
+Measured with the app's own engine on unseen people (`scripts/validate_input_paths.py`, 10-fold, one PatchTST seed + GBDT, 188 tasks):
+
+| Input | Task Acc | Macro-F1 | Low recognised | Medium recognised | High recognised |
+|---|---:|---:|---:|---:|---:|
+| Full-session replay | 80.9% | 76.0% | 72% | 57% | 97% |
+| Short infrared clip (3 s resting baseline) | 67.0% | 59.4% | 28% | 70% | 85% |
+| Webcam (simulated: 30 fps, no pupil signal, noisy gaze) | 58.5% | 50.7% | 77% | 15% | 71% |
+
+Always answering "High" scores 50% on tasks and about 68% on 10 s windows.
+
+- **Replay is not causal:** each person is normalized over the whole recording, including parts that come later. Live use cannot do this.
+- **The webcam is a demo, not a measurement:** it cannot see pupil dilation and has never been validated on labelled webcam users.
+- **Replaying a COLET participant in the dashboard looks better than these numbers,** because the deployed models were trained on those participants.
+- **Fixed task order:** every COLET recording is stored as Task 1 to 4, so difficulty may be partly confounded with time on task.
+- Recordings without enough usable eye data give **no estimate** instead of a label.
+
 ---
 
 ## System Overview
@@ -53,12 +72,13 @@ python -m venv .venv
 pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.6.0
 pip install -r requirements.txt
 
-# 2. Run Unit & Smoke Tests (14 tests, no camera required)
+# 2. Run Unit & Smoke Tests (19 tests, no camera required)
 pytest tests/test_pipeline.py -v
 
 # 3. Extract COLET v3 Features (from Zenodo 7766785 COLET_v3.zip in data/raw/colet/)
 python scripts/extract_colet.py
 python scripts/extract_colet_v2.py
+python scripts/validate_input_paths.py   # accuracy of replay / short clip / webcam-like input
 
 # 4. Run 47-Fold LOSO-CV Training (GBDT 1s/3s/10s + PatchTST 1s/3s/10s + Seeds 43 & 44)
 python -u scripts/run_colet_experiments.py --kind gbdt --tag v2_1s --mode z --cv loso --exp-id EXP-GBDT-1S --label "GBDT Baseline (1s)" --save-ckpt

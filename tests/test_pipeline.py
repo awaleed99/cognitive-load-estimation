@@ -285,7 +285,8 @@ def test_colet_per_task_and_calibrated_webcam_all_three_classes():
     assert sdf_t2.iloc[-1]["smoothed_state"] == "Medium"
     assert sdf_t3.iloc[-1]["smoothed_state"] == "High"
 
-    # Verify calibrated webcam streaming distinguishes calm (Low), reading (Medium), and overload (High)
+    # Scripted synthetic eye movements only: shows the webcam path can emit all 3 labels, NOT that it is accurate
+    # (accuracy per input path is measured by scripts/validate_input_paths.py)
     rng = np.random.default_rng(123)
     cal = SessionCalibrator(min_samples=20)
     for _ in range(60):
@@ -315,6 +316,78 @@ def test_colet_per_task_and_calibrated_webcam_all_three_classes():
     ]
 
     for samps, expected in [(calm_samples, "Low"), (read_samples, "Medium"), (high_samples, "High")]:
-        df_c = samples_to_webcam_dataframe(samps, min_duration_sec=10.0, calibration=cal_res)
+        df_c = samples_to_webcam_dataframe(samps)
         sdf_c, _ = run_colet_stream_inference(df_c, [], pred, 10.0, stride_sec=0.5, is_proxy=True, calibration=cal_res, gaze_gain=3.0)
         assert sdf_c.iloc[-1]["smoothed_state"] == expected
+
+
+def _deployed_hybrid():
+    manifest = ROOT / "models" / "checkpoints" / "hybrid_ensemble_colet_v2_10s_z.ensemble.json"
+    return CognitiveLoadPredictor(manifest, model_type="hybrid_ensemble")
+
+
+# 17. Missing face / closed eyes must give "no estimate", never a workload label
+def test_no_face_gives_no_estimate():
+    from src.inference.colet_stream import run_colet_stream_inference, samples_to_webcam_dataframe
+    from src.sensors.calibration import CalibrationResult
+
+    cal = CalibrationResult(0.39, 0.003, (0.4, 0.6), (0.4, 0.6), 60, True)
+    rng = np.random.default_rng(0)
+    ts = np.arange(0, 26.0, 1.0 / 30.0)
+
+    def stream(lost_after):
+        return samples_to_webcam_dataframe([
+            StreamingSample(float(t), 0.0, 0.5, 0.5, 0.0, True, True) if t >= lost_after
+            else StreamingSample(float(t), 0.39 + rng.normal(0, 0.002), 0.5 + rng.normal(0, 0.001), 0.5, 0.9, False, True)
+            for t in ts
+        ])
+
+    pred = _deployed_hybrid()
+    sdf, stats = run_colet_stream_inference(stream(0.0), [], pred, 10.0, is_proxy=True, calibration=cal)
+    assert sdf.empty and stats["rejected_windows"] > 0 and not stats["last_window_valid"]
+    sdf, stats = run_colet_stream_inference(stream(13.0), [], pred, 10.0, is_proxy=True, calibration=cal)
+    assert not sdf.empty and not stats["last_window_valid"]
+
+
+# 18. Webcam conversion must not invent samples, and too-short recordings give no estimate
+def test_short_recording_gives_no_estimate_and_no_padding():
+    from src.inference.colet_stream import run_colet_stream_inference, samples_to_webcam_dataframe
+
+    samples = [StreamingSample(k / 30.0, 0.39, 0.5, 0.5, 0.9, False, True) for k in range(120)]
+    df = samples_to_webcam_dataframe(samples)
+    assert len(df) == len(samples) and df["time"].min() >= 0.0
+    sdf, stats = run_colet_stream_inference(df, [], _deployed_hybrid(), 10.0, is_proxy=True)
+    assert sdf.empty and stats["valid_windows"] == 0
+    # Pupil in pixels instead of millimetres must be refused, not classified
+    with pytest.raises(ValueError, match="millimetres"):
+        run_colet_stream_inference(df.assign(pupil_size=52.0), [], _deployed_hybrid(), 10.0)
+
+
+# 19. Every model offered in the dashboard must run on the features the dashboard computes
+def test_every_dashboard_model_runs():
+    import app
+    from src.inference.colet_stream import run_colet_stream_inference
+
+    rng = np.random.default_rng(0)
+    t = np.arange(0, 15.0, 1.0 / 60.0)
+    df = pd.DataFrame({
+        "time": t, "pupil_size": 3.5 + rng.normal(0, 0.03, t.size), "x_coordinate": 0.5 + rng.normal(0, 0.002, t.size),
+        "y_coordinate": 0.5 + rng.normal(0, 0.002, t.size), "confidence": 0.95,
+    })
+    models = app.discover_models()
+    assert models
+    for name, m in models.items():
+        sdf, _ = run_colet_stream_inference(df, [], CognitiveLoadPredictor(m["path"], model_type=m["type"]), m["window_sec"])
+        assert set(sdf["smoothed_state"]) <= {"Low", "Medium", "High"} and len(sdf) > 0, name
+
+
+# 20. Switching the input source must not leave another input's result on screen
+def test_switching_input_clears_previous_result():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    at.session_state["session_df"] = pd.DataFrame({"smoothed_state": ["Low"]})
+    webcam = next(o for o in at.radio[0].options if "Webcam" in o)
+    at.radio[0].set_value(webcam).run()
+    assert not at.exception
+    assert at.session_state["session_df"].empty

@@ -1,0 +1,75 @@
+{
+  "protocol": "10-fold subject-independent CV, COLET v3, app inference engine, 1 PatchTST seed + GBDT",
+  "replay": {
+    "window": {
+      "n": 7377,
+      "accuracy": 0.807,
+      "macro_f1": 0.6804,
+      "recall": {
+        "Low": 0.5972,
+        "Medium": 0.4964,
+        "High": 0.9275
+      },
+      "always_high_accuracy": 0.6752
+    },
+    "trial": {
+      "n": 188,
+      "accuracy": 0.8085,
+      "macro_f1": 0.7603,
+      "recall": {
+        "Low": 0.7234,
+        "Medium": 0.5745,
+        "High": 0.9681
+      },
+      "always_high_accuracy": 0.5
+    }
+  },
+  "short_clip": {
+    "window": {
+      "n": 7234,
+      "accuracy": 0.713,
+      "macro_f1": 0.5528,
+      "recall": {
+        "Low": 0.303,
+        "Medium": 0.5695,
+        "High": 0.8468
+      },
+      "always_high_accuracy": 0.6883
+    },
+    "trial": {
+      "n": 188,
+      "accuracy": 0.6702,
+      "macro_f1": 0.5944,
+      "recall": {
+        "Low": 0.2766,
+        "Medium": 0.7021,
+        "High": 0.8511
+      },
+      "always_high_accuracy": 0.5
+    }
+  },
+  "webcam_sim": {
+    "window": {
+      "n": 7227,
+      "accuracy": 0.6157,
+      "macro_f1": 0.4694,
+      "recall": {
+        "Low": 0.7568,
+        "Medium": 0.1465,
+        "High": 0.6708
+      },
+      "always_high_accuracy": 0.6884
+    },
+    "trial": {
+      "n": 188,
+      "accuracy": 0.5851,
+      "macro_f1": 0.5072,
+      "recall": {
+        "Low": 0.766,
+        "Medium": 0.1489,
+        "High": 0.7128
+      },
+      "always_high_accuracy": 0.5
+    }
+  }
+}
