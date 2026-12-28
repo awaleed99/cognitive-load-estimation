@@ -1,0 +1,30 @@
+{
+  "protocol": "10-fold subject-independent CV, COLET v3 degraded to webcam quality, 4 random sensors per person",
+  "first_estimate_10s": {
+    "accuracy": 0.758,
+    "always_one_answer_accuracy": 0.5,
+    "high_recognised": 0.7447,
+    "not_high_recognised": {
+      "Low": 0.734,
+      "Medium": 0.8085
+    }
+  },
+  "after_20s": {
+    "accuracy": 0.8122,
+    "always_one_answer_accuracy": 0.5193,
+    "high_recognised": 0.7926,
+    "not_high_recognised": {
+      "Low": 0.8409,
+      "Medium": 0.8256
+    }
+  },
+  "whole_task": {
+    "accuracy": 0.8351,
+    "always_one_answer_accuracy": 0.5,
+    "high_recognised": 0.8032,
+    "not_high_recognised": {
+      "Low": 0.8191,
+      "Medium": 0.9149
+    }
+  }
+}

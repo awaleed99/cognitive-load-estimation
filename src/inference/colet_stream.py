@@ -20,6 +20,7 @@ import json
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+import joblib
 import numpy as np
 import pandas as pd
 
@@ -27,13 +28,14 @@ from src.data.dataset_loader import CLASS_NAMES, TaskBlock
 from src.data.preprocessing import PreprocessConfig, preprocess_eye_stream
 from src.features.extraction import extract_window_features
 from src.features.fixation_saccade import compute_gaze_velocity_deg_s
-from src.inference.predictor import CognitiveLoadPredictor
+from src.inference.predictor import CognitiveLoadPredictor, PredictionResult
 from src.sensors.calibration import CalibrationResult
 
 ROOT = Path(__file__).resolve().parents[2]
 # Windows with less usable eye data than this are never classified (same rule as training extraction).
 MIN_VALID_FRACTION = 0.4
 PRIORS_PATH = ROOT / "models" / "configs" / "colet_v2_reference_priors.json"
+NOT_HIGH = "Not high"
 DROP_TAB_COLS = {"pupil_dilation", "pupil_dilation_z", "confidence_mean", "gaze_x_mean", "gaze_y_mean"}
 
 
@@ -382,6 +384,51 @@ def run_colet_stream_inference(
         "last_window_valid": last_window_valid,
     }
     return pd.DataFrame(out_rows), stats
+
+
+class WebcamHighPredictor:
+    """High / Not high model for webcams (scripts/train_webcam_two_level.py). Use together with `to_two_levels`."""
+
+    model_type = "gbdt"  # tells the engine to pass one row of tabular features per window
+    window_sec = 10.0
+
+    def __init__(self, path: Path) -> None:
+        saved = joblib.load(path)
+        columns = list(load_reference_priors()["tab_col_order"])
+        self._model, self._cols = saved["model"], [columns.index(c) for c in saved["features"]]
+
+    def predict_tabular(self, features: np.ndarray) -> PredictionResult:
+        t0 = time.perf_counter()
+        p = float(self._model.predict_proba(np.asarray(features)[self._cols].reshape(1, -1))[0, 1])
+        ms = (time.perf_counter() - t0) * 1000.0
+        # The model knows only "not High"; the engine needs three names, and `to_two_levels` merges them again
+        probs = {"Low": 1.0 - p, "Medium": 0.0, "High": p}
+        return PredictionResult(2 if p > 0.5 else 0, "High" if p > 0.5 else "Low", probs, max(p, 1.0 - p), ms, "webcam_two_level")
+
+
+def to_two_levels(sdf: pd.DataFrame, hysteresis: int = 2) -> pd.DataFrame:
+    """Reduce Low / Medium / High output to High / Not high, for sensors that cannot see the pupil.
+
+    High means that P(High) is above 0.5. The Low and Medium probabilities are dropped, since they are not known.
+    """
+    if sdf.empty:
+        return sdf
+    out = sdf.copy()
+    raw_high = (out["raw_prob_high"] > 0.5).to_numpy()
+    ema_high = (out["prob_high"] > 0.5).to_numpy()
+    stable, streak, states = bool(ema_high[0]), 0, []
+    for is_high in ema_high:
+        streak = streak + 1 if is_high != stable else 0
+        if streak >= hysteresis:
+            stable, streak = bool(is_high), 0
+        states.append(stable)
+    smoothed = np.array(states)
+    out["raw_state"] = np.where(raw_high, "High", NOT_HIGH)
+    out["smoothed_state"] = np.where(smoothed, "High", NOT_HIGH)
+    out["raw_confidence"] = np.where(raw_high, out["raw_prob_high"], 1.0 - out["raw_prob_high"])
+    out["confidence"] = np.where(smoothed, out["prob_high"], 1.0 - out["prob_high"])
+    out["prob_not_high"], out["raw_prob_not_high"] = 1.0 - out["prob_high"], 1.0 - out["raw_prob_high"]
+    return out.drop(columns=["prob_low", "prob_medium", "raw_prob_low", "raw_prob_medium"], errors="ignore")
 
 
 def samples_to_webcam_dataframe(samples: list) -> pd.DataFrame:

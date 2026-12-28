@@ -476,3 +476,51 @@ def test_sample_csvs():
         assert list(df.columns) == ["time", "pupil_size", "x_coordinate", "y_coordinate", "confidence"]
         sdf, _ = run_colet_stream_inference(df, [], model, 10.0, stride_sec=1.0, is_proxy=False)
         assert summarize_recording(sdf)["smoothed_state"] == level
+
+
+# 27. The two-level webcam answers High / Not high everywhere on the board
+def test_two_level_webcam_output():
+    from src.inference.colet_stream import NOT_HIGH, to_two_levels
+    from src.ui.clinical_board import plot_clinical_timeline, render_acuity_horizon_html, summarize_recording
+
+    def session(p_high):
+        p = np.array(p_high)
+        return pd.DataFrame({
+            "task_block": "live", "timestamp_s": np.arange(len(p)) * 0.5, "ground_truth": "Unlabeled",
+            "smoothed_state": "Medium", "raw_state": "Medium", "confidence": 0.5, "model_ms": 1.0, "total_ms": 2.0,
+            **{f"{pre}prob_{c}": v for pre in ("", "raw_") for c, v in (("low", (1 - p) / 2), ("medium", (1 - p) / 2), ("high", p))},
+        })
+
+    # 0.45 is the most likely single class, but Low and Medium together are more likely: Not high
+    calm, hard = to_two_levels(session([0.45] * 5)), to_two_levels(session([0.8] * 5))
+    assert set(calm["smoothed_state"]) == {NOT_HIGH} and np.allclose(calm["confidence"], 0.55)
+    assert set(hard["smoothed_state"]) == {"High"} and np.allclose(hard["confidence"], 0.8)
+    # one stray window does not flip the state, two in a row do
+    assert list(to_two_levels(session([0.2, 0.9, 0.2, 0.9, 0.9]), hysteresis=2)["smoothed_state"]) == [NOT_HIGH] * 4 + ["High"]
+    assert to_two_levels(pd.DataFrame()).empty
+    for sdf, word in ((calm, "NOT HIGH"), (hard, "HIGH")):
+        res = summarize_recording(sdf)
+        html = render_acuity_horizon_html(sdf, res, True, 10)
+        assert f'acuity-word">{word}</div>' in html and "/2</span>" in html
+        assert "MEDIUM" not in html and "Medium 2" not in html and "WEBCAM PROXY" in html
+        assert [t.name for t in plot_clinical_timeline(sdf).data[:2]] == [NOT_HIGH, "High"]
+        assert "prob_low" not in sdf.columns  # an unknown split must not reach the exported CSV
+
+
+# 28. The two-level webcam model runs in the live engine and does not look at the pupil
+def test_two_level_webcam_model():
+    from src.data.webcam_sim import SIM_CALIBRATION
+    from src.inference.colet_stream import WebcamHighPredictor, run_colet_stream_inference, to_two_levels
+
+    model = WebcamHighPredictor(ROOT / "models" / "checkpoints" / "webcam_two_level.joblib")
+    rng, t = np.random.default_rng(0), np.arange(0, 20, 1 / 30)
+
+    def run(pupil):
+        cam = pd.DataFrame({"time": t, "pupil_size": pupil, "x_coordinate": x, "y_coordinate": 0.5, "confidence": 0.9})
+        sdf, _ = run_colet_stream_inference(cam, [], model, 10.0, is_proxy=True, normalization_mode="reference_calibrated", calibration=SIM_CALIBRATION)
+        return to_two_levels(sdf)
+
+    x = 0.5 + rng.normal(0, 0.02, t.size)
+    a, b = run(0.39 + rng.normal(0, 0.001, t.size)), run(0.39 + 0.03 * np.sin(t))
+    assert len(a) >= 10 and set(a["smoothed_state"]) <= {"High", "Not high"}
+    assert np.allclose(a["raw_prob_high"], b["raw_prob_high"])
