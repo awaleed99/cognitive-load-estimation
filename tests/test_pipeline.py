@@ -461,3 +461,17 @@ def test_sample_eye_videos():
         cal, clip = split_rest(read_eye_video(ROOT / "samples" / "eye_videos" / f"{level.lower()}.mp4")[0])
         sdf, _ = run_colet_stream_inference(clip, [], model, 10.0, normalization_mode="reference_calibrated", calibration=cal)
         assert summarize_recording(sdf)["smoothed_state"] == level
+
+
+# 26. Each bundled CSV holds measurements only, and uploading it gives its level (same call as the upload page)
+def test_sample_csvs():
+    from src.inference.colet_stream import run_colet_stream_inference
+    from src.inference.predictor import CognitiveLoadPredictor
+    from src.ui.clinical_board import summarize_recording
+
+    model = CognitiveLoadPredictor(ROOT / "models/checkpoints/hybrid_ensemble_colet_v2_10s_z.ensemble.json", model_type="hybrid_ensemble")
+    for level in ("Low", "Medium", "High"):
+        df = pd.read_csv(ROOT / "samples" / "eye_tracking_csv" / f"{level.lower()}.csv")
+        assert list(df.columns) == ["time", "pupil_size", "x_coordinate", "y_coordinate", "confidence"]
+        sdf, _ = run_colet_stream_inference(df, [], model, 10.0, stride_sec=1.0, is_proxy=False)
+        assert summarize_recording(sdf)["smoothed_state"] == level

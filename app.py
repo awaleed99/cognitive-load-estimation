@@ -9,6 +9,7 @@ PatchTST FP32, PatchTST INT8, GBDT Baseline), real eye-tracking recordings
 from __future__ import annotations
 
 import html
+import io
 import json
 import tempfile
 import os
@@ -183,32 +184,12 @@ def cached_colet_subject_replay(
     )
 
 
-@st.cache_data(show_spinner=False)
-def load_path_validation() -> Dict:
-    p = ROOT / "results" / "tables" / "input_path_validation.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-
-
-def accuracy_note(path_key: str) -> str:
-    """Measured accuracy on unseen people for one input path (scripts/validate_input_paths.py)."""
-    m = load_path_validation().get(path_key, {}).get("trial")
-    if not m:
-        return ""
-    rec = m["recall"]
-    return (
-        f"Measured on unseen people, 10 s hybrid model: <b>{m['accuracy']*100:.0f}%</b> of tasks correct "
-        f"(always answering High would score {m['always_high_accuracy']*100:.0f}%). "
-        f"Correctly recognised: Low {rec['Low']*100:.0f}%, Medium {rec['Medium']*100:.0f}%, High {rec['High']*100:.0f}%."
-    )
-
-
 def render_participant_table() -> None:
     """Held-out Low / Medium / High result of every COLET participant."""
     p = ROOT / "results" / "tables" / "participant_results.csv"
     if not p.exists():
         return
     df = pd.read_csv(p)
-    n_high = int((df["whole_recording"] == "High").sum())
     correct = df["tasks_correct"].astype(str) + " / " + df["tasks_scored"].astype(str)
     view = pd.DataFrame({
         "Participant": df["participant"],
@@ -225,13 +206,6 @@ def render_participant_table() -> None:
         view.style.map(lambda v: f"color:{colors[v]};font-weight:700" if v in colors else ""),
         use_container_width=True, hide_index=True, height=420,
     )
-    show_notice(
-        st,
-        f"<b>How to read this:</b> the correct level is in brackets in each task heading. Each row comes from models that never saw that person, so it can differ from the replay above. "
-        f"The whole recording is High for {n_high} of {len(df)} people because everyone did the same four tasks and two of them are hard. "
-        "Compare people by their task columns.",
-        tone="info",
-    )
 
 
 SAMPLE_VIDEOS = {"Low sample": "low.mp4", "Medium sample": "medium.mp4", "High sample": "high.mp4"}
@@ -243,22 +217,9 @@ def render_eye_video_input(predictor, model_key: str, win_sec: float, ema_alpha:
     if choice in SAMPLE_VIDEOS:
         path = ROOT / "samples" / "eye_videos" / SAMPLE_VIDEOS[choice]
         name, data = path.name, path.read_bytes() if path.exists() else None
-        show_notice(
-            st,
-            "<b>Sample videos:</b> the eye is drawn, but its pupil size, eye movements and blinks are real measurements of one COLET participant. "
-            "The model sees only what is measured in the video, not its name.",
-            tone="info",
-        )
     else:
-        up = st.file_uploader("Upload a close-up video of one eye", type=["mp4", "mov", "avi", "m4v", "webm"])
+        up = st.file_uploader(f"Upload a close-up video of one eye (3 s of rest, then at least {win_sec:.0f} s of a task)", type=["mp4", "mov", "avi", "m4v", "webm"])
         name, data = (up.name, up.getvalue()) if up is not None else ("", None)
-        show_notice(
-            st,
-            "<b>What works:</b> one eye filling the picture, the black pupil clearly darker than the iris, at least 20 frames per second. "
-            f"Start with 3 s of calm rest, then at least {win_sec:.0f} s of a task. An infrared eye camera works best; "
-            "a normal phone video of a dark eye usually cannot show the pupil. Your video is not stored.",
-            tone="info",
-        )
 
     sig = (choice, name, len(data) if data else 0)
     if st.session_state.get("eye_video_sig") != sig:
@@ -275,7 +236,7 @@ def render_eye_video_input(predictor, model_key: str, win_sec: float, ema_alpha:
         with st.spinner("Measuring the pupil in every frame..."), tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / f"video{Path(name).suffix}"
             f.write_bytes(data)
-            eye_df, info = read_eye_video(f)
+            eye_df, _ = read_eye_video(f)
         cal, task_df = split_rest(eye_df)
         if task_df.empty:
             raise ValueError("The video ends before the 3 s of rest are over.")
@@ -291,11 +252,6 @@ def render_eye_video_input(predictor, model_key: str, win_sec: float, ema_alpha:
         return
     st.session_state["session_df"] = sdf
     st.session_state["session_meta"] = {"source": name, "model": model_key, "is_proxy": False, "sensor": "EYE VIDEO", **stats}
-    show_notice(
-        st,
-        f"<b>Video measured:</b> pupil found in {info['tracked_fraction'] * 100:.0f}% of frames, resting pupil {cal.pupil_baseline_mean:.1f} mm.",
-        tone="ok",
-    )
 
 
 def show_notice(slot, body_html: str, tone: str = "warn") -> None:
@@ -521,21 +477,19 @@ def main() -> None:
                     prog.empty()
 
         elif mode.startswith("Upload"):
-            uploaded = st.file_uploader(
+            up = st.file_uploader(
                 "Upload Eye-Tracking CSV (required columns: time, pupil_size, x_coordinate, y_coordinate, confidence)",
                 type=["csv"],
             )
-            show_notice(
-                st,
-                "<b>Format:</b> time in seconds, pupil size in millimetres (1.2 to 10), gaze and confidence in 0 to 1. "
-                "Under 90 s, the first 3 s must be calm rest (used as the baseline). From 90 s, the recording is compared with itself, "
-                f"so it must contain both easy and hard periods.<br/><b>Short clips:</b> {accuracy_note('short_clip')}",
-                tone="info",
-            )
-            if uploaded is not None and predictor is not None:
+            csv_name, csv_data = (up.name, up.getvalue()) if up is not None else ("", None)
+            csv_sig = up.file_id if up is not None else None
+            if st.session_state.get("csv_sig") != csv_sig:
+                clear_session()
+                st.session_state["csv_sig"] = csv_sig
+            if csv_data is not None and predictor is not None:
                 if st.button("Evaluate Uploaded Recording", type="primary"):
                     try:
-                        raw_df = pd.read_csv(uploaded)
+                        raw_df = pd.read_csv(io.BytesIO(csv_data))
                         sdf, sstats = run_colet_stream_inference(
                             raw_df, [], predictor, win_sec, ema_alpha=ema_alpha, hysteresis=hysteresis, stride_sec=1.0, is_proxy=False
                         )
@@ -550,7 +504,7 @@ def main() -> None:
                                 f"(recording: {sstats['duration_s']:.1f} s; windows rejected for missing data: {sstats['rejected_windows']}).",
                             )
                     st.session_state["session_df"] = sdf
-                    st.session_state["session_meta"] = {"source": uploaded.name, "model": selected_model_key, "is_proxy": False, **sstats}
+                    st.session_state["session_meta"] = {"source": csv_name, "model": selected_model_key, "is_proxy": False, **sstats}
                     st.session_state["last_replay_sig"] = None
                     st.session_state["inspect_idx"] = max(0, len(sdf) - 1)
 
@@ -558,36 +512,6 @@ def main() -> None:
             render_eye_video_input(predictor, selected_model_key, win_sec, ema_alpha, hysteresis)
 
         else:
-            st.markdown(
-                render_notice_html(
-                    "<b>RGB Webcam Sensor Disclosure (<code>is_proxy=True</code>):</b> Standard webcams cannot measure physical 3D pupil diameter in millimeters. "
-                    "MediaPipe iris-ratio &amp; eye-box gaze signals are anchored to your 3-second calm resting baseline and normalized against 47-subject COLET v3 oculomotor priors.",
-                    tone="warn",
-                ),
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                """
-                <div class="cab-protocol-grid">
-                  <div class="cab-step"><b>1. Baseline Calibration (3s)</b>Sit naturally and gaze steadily at the center of your screen for 3 seconds.</div>
-                  <div class="cab-step"><b>2. Stream During a Task</b>Work on something real. The first estimate appears after one full model window.</div>
-                  <div class="cab-step"><b>3. What It Sees</b>Eye movements and blinks only. It cannot see pupil dilation.</div>
-                  <div class="cab-step"><b>4. Demo, Not Measurement</b>Moving your eyes on purpose changes the label without changing your mental effort.</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            cal_obj: Optional[CalibrationResult] = st.session_state.get("webcam_cal")
-            if cal_obj is None or cal_obj.n_samples < 5:
-                st.markdown(
-                    render_notice_html(
-                        "<b>Baseline Not Yet Calibrated:</b> Click <b>Calibrate Calm Baseline (3s)</b> first, or click <b>Start Live Webcam Streaming</b> to auto-calibrate during the initial 3 seconds.",
-                        tone="info",
-                    ),
-                    unsafe_allow_html=True,
-                )
-
             wc1, wc2, wc3, wc4 = st.columns([1.15, 1.2, 1.05, 1.05])
             cal_btn = wc1.button("Calibrate Calm Baseline (3s)", use_container_width=True)
             start_cam = wc2.button("Start Live Webcam Streaming", type="primary", use_container_width=True)
@@ -870,18 +794,6 @@ def main() -> None:
                 key="tab1_clinical_timeline",
             )
 
-            if "ground_truth" in sdf.columns:
-                task_rows = sdf[sdf["ground_truth"].isin(CLASS_NAMES)]
-                if not task_rows.empty:
-                    acc_s = float((task_rows["smoothed_state"] == task_rows["ground_truth"]).mean())
-                    st.markdown(
-                        render_notice_html(
-                            f"<b>Single-Session Alignment Check:</b> Smoothed task-window agreement = <b>{acc_s*100:.1f}%</b> across {len(task_rows)} windows "
-                            f"(deployment checkpoint is trained across subjects; refer to the <b>47-Subject LOSO Benchmark</b> tab for strict held-out cross-validation metrics).",
-                            tone="info",
-                        ),
-                        unsafe_allow_html=True,
-                    )
 
         if mode.startswith("Prerecorded"):
             render_participant_table()
@@ -896,11 +808,6 @@ def main() -> None:
             )
         else:
             is_px = bool(st.session_state["session_meta"].get("is_proxy"))
-            if is_px:
-                st.markdown(
-                    render_notice_html("<b>Calibrated Webcam Proxy Signals:</b> Displaying baseline-referenced iris-ratio and projected eye-box coordinates, not physical infrared millimeters.", tone="warn"),
-                    unsafe_allow_html=True,
-                )
             st.plotly_chart(plot_clinical_oculomotor_grid(sdf, is_px), use_container_width=True)
 
             g1, g2 = st.columns(2)
