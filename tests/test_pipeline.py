@@ -379,3 +379,15 @@ def test_every_dashboard_model_runs():
     for name, m in models.items():
         sdf, _ = run_colet_stream_inference(df, [], CognitiveLoadPredictor(m["path"], model_type=m["type"]), m["window_sec"])
         assert set(sdf["smoothed_state"]) <= {"Low", "Medium", "High"} and len(sdf) > 0, name
+
+
+# 20. Switching the input source must not leave another input's result on screen
+def test_switching_input_clears_previous_result():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    at.session_state["session_df"] = pd.DataFrame({"smoothed_state": ["Low"]})
+    webcam = next(o for o in at.radio[0].options if "Webcam" in o)
+    at.radio[0].set_value(webcam).run()
+    assert not at.exception
+    assert at.session_state["session_df"].empty

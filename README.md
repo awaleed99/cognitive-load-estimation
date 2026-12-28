@@ -72,7 +72,7 @@ python -m venv .venv
 pip install --index-url https://download.pytorch.org/whl/cu124 torch==2.6.0
 pip install -r requirements.txt
 
-# 2. Run Unit & Smoke Tests (18 tests, no camera required)
+# 2. Run Unit & Smoke Tests (19 tests, no camera required)
 pytest tests/test_pipeline.py -v
 
 # 3. Extract COLET v3 Features (from Zenodo 7766785 COLET_v3.zip in data/raw/colet/)
