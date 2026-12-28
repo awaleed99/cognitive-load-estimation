@@ -57,13 +57,13 @@ def render_eye_frame(pupil_mm: float, gaze_x: float, gaze_y: float, closed: bool
     return img
 
 
-def recording_frames(eye_df: pd.DataFrame, fps: float = 50.0) -> Iterable[Tuple[float, np.ndarray]]:
-    """Draw a recorded eye table as (time, grey image) pairs."""
+def recording_frames(eye_df: pd.DataFrame, fps: float = 50.0, render=render_eye_frame) -> Iterable[Tuple[float, np.ndarray]]:
+    """Draw a recorded eye table as (time, image) pairs."""
     src = eye_df["time"].to_numpy(dtype=np.float64)
     t = np.arange(src[0], src[-1], 1.0 / fps)
     p, x, y, c = (np.interp(t, src, eye_df[k]) for k in ("pupil_size", "x_coordinate", "y_coordinate", "confidence"))
     for row in zip(t, p, x, y, (p < 1.2) | (c < 0.5)):
-        yield row[0], render_eye_frame(*row[1:])
+        yield row[0], render(*row[1:])
 
 
 def find_pupil(gray: np.ndarray) -> Optional[Tuple[float, float, float]]:
