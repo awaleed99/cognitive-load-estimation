@@ -69927,5 +69927,293 @@
     "colet-47",
     "colet-47",
     "colet-47"
+  ],
+  "causal_ema_010_metrics": {
+    "n_samples": 8591,
+    "accuracy": 0.7703410545920149,
+    "balanced_accuracy": 0.6884758939432741,
+    "macro_f1": 0.6759747385519045,
+    "weighted_f1": 0.7767047704977108,
+    "macro_precision": 0.666579025628315,
+    "macro_recall": 0.6884758939432741,
+    "per_class": {
+      "Low": {
+        "precision": 0.5733532934131736,
+        "recall": 0.6550741163055872,
+        "f1": 0.61149547631719,
+        "support": 1754
+      },
+      "Medium": {
+        "precision": 0.508138711960368,
+        "recall": 0.5523076923076923,
+        "f1": 0.5293033542204202,
+        "support": 1300
+      },
+      "High": {
+        "precision": 0.9182450715114032,
+        "recall": 0.8580458732165432,
+        "f1": 0.8871253851181029,
+        "support": 5537
+      }
+    },
+    "confusion_matrix": [
+      [
+        1149,
+        351,
+        254
+      ],
+      [
+        413,
+        718,
+        169
+      ],
+      [
+        442,
+        344,
+        4751
+      ]
+    ],
+    "class_names": [
+      "Low",
+      "Medium",
+      "High"
+    ]
+  },
+  "causal_ema_010_subject_metrics": [
+    {
+      "subject_id": "colet-01",
+      "accuracy": 0.6728395061728395,
+      "macro_f1": 0.5794594803174328
+    },
+    {
+      "subject_id": "colet-02",
+      "accuracy": 0.8082191780821918,
+      "macro_f1": 0.7289376876982528
+    },
+    {
+      "subject_id": "colet-03",
+      "accuracy": 0.9150943396226415,
+      "macro_f1": 0.8832992152186213
+    },
+    {
+      "subject_id": "colet-04",
+      "accuracy": 0.6238532110091743,
+      "macro_f1": 0.4511549877403536
+    },
+    {
+      "subject_id": "colet-05",
+      "accuracy": 0.7615384615384615,
+      "macro_f1": 0.5266759683741944
+    },
+    {
+      "subject_id": "colet-06",
+      "accuracy": 0.8544303797468354,
+      "macro_f1": 0.5922330097087379
+    },
+    {
+      "subject_id": "colet-07",
+      "accuracy": 0.7202380952380952,
+      "macro_f1": 0.6342570473005256
+    },
+    {
+      "subject_id": "colet-08",
+      "accuracy": 0.7932960893854749,
+      "macro_f1": 0.6417558192572291
+    },
+    {
+      "subject_id": "colet-09",
+      "accuracy": 0.8120805369127517,
+      "macro_f1": 0.5320855614973262
+    },
+    {
+      "subject_id": "colet-10",
+      "accuracy": 0.9640718562874252,
+      "macro_f1": 0.9576576576576578
+    },
+    {
+      "subject_id": "colet-11",
+      "accuracy": 0.5918367346938775,
+      "macro_f1": 0.27153558052434457
+    },
+    {
+      "subject_id": "colet-12",
+      "accuracy": 0.8737373737373737,
+      "macro_f1": 0.7921314969362404
+    },
+    {
+      "subject_id": "colet-13",
+      "accuracy": 0.908675799086758,
+      "macro_f1": 0.8432864232239652
+    },
+    {
+      "subject_id": "colet-14",
+      "accuracy": 0.7100591715976331,
+      "macro_f1": 0.5562395849742859
+    },
+    {
+      "subject_id": "colet-15",
+      "accuracy": 0.56,
+      "macro_f1": 0.3445134575569358
+    },
+    {
+      "subject_id": "colet-16",
+      "accuracy": 0.5447154471544715,
+      "macro_f1": 0.43681917211328974
+    },
+    {
+      "subject_id": "colet-17",
+      "accuracy": 0.8455882352941176,
+      "macro_f1": 0.8158291224757992
+    },
+    {
+      "subject_id": "colet-18",
+      "accuracy": 0.8383233532934131,
+      "macro_f1": 0.7661092973675405
+    },
+    {
+      "subject_id": "colet-19",
+      "accuracy": 0.7394366197183099,
+      "macro_f1": 0.5547192353643967
+    },
+    {
+      "subject_id": "colet-20",
+      "accuracy": 0.8423645320197044,
+      "macro_f1": 0.5439121335973819
+    },
+    {
+      "subject_id": "colet-21",
+      "accuracy": 0.9238754325259516,
+      "macro_f1": 0.8198241406874501
+    },
+    {
+      "subject_id": "colet-22",
+      "accuracy": 0.9371428571428572,
+      "macro_f1": 0.9275602663013435
+    },
+    {
+      "subject_id": "colet-23",
+      "accuracy": 0.8269230769230769,
+      "macro_f1": 0.8085714285714286
+    },
+    {
+      "subject_id": "colet-24",
+      "accuracy": 0.9521531100478469,
+      "macro_f1": 0.9223684210526315
+    },
+    {
+      "subject_id": "colet-25",
+      "accuracy": 0.9329268292682927,
+      "macro_f1": 0.8991074905810995
+    },
+    {
+      "subject_id": "colet-26",
+      "accuracy": 0.7916666666666666,
+      "macro_f1": 0.5729166666666666
+    },
+    {
+      "subject_id": "colet-27",
+      "accuracy": 0.9078341013824884,
+      "macro_f1": 0.8016093229744728
+    },
+    {
+      "subject_id": "colet-28",
+      "accuracy": 0.7674418604651163,
+      "macro_f1": 0.7121031746031745
+    },
+    {
+      "subject_id": "colet-29",
+      "accuracy": 0.9316770186335404,
+      "macro_f1": 0.9091406677613575
+    },
+    {
+      "subject_id": "colet-30",
+      "accuracy": 0.5597826086956522,
+      "macro_f1": 0.3669226830517153
+    },
+    {
+      "subject_id": "colet-31",
+      "accuracy": 0.751937984496124,
+      "macro_f1": 0.6785965991363292
+    },
+    {
+      "subject_id": "colet-32",
+      "accuracy": 0.8664259927797834,
+      "macro_f1": 0.7704292344957308
+    },
+    {
+      "subject_id": "colet-33",
+      "accuracy": 0.512396694214876,
+      "macro_f1": 0.36599552572706934
+    },
+    {
+      "subject_id": "colet-34",
+      "accuracy": 0.7295081967213115,
+      "macro_f1": 0.7348227130405348
+    },
+    {
+      "subject_id": "colet-35",
+      "accuracy": 0.5939849624060151,
+      "macro_f1": 0.5392254567706968
+    },
+    {
+      "subject_id": "colet-36",
+      "accuracy": 0.6457142857142857,
+      "macro_f1": 0.41154299113940374
+    },
+    {
+      "subject_id": "colet-37",
+      "accuracy": 0.632,
+      "macro_f1": 0.5532179121922711
+    },
+    {
+      "subject_id": "colet-38",
+      "accuracy": 0.8024193548387096,
+      "macro_f1": 0.722518901473269
+    },
+    {
+      "subject_id": "colet-39",
+      "accuracy": 0.41975308641975306,
+      "macro_f1": 0.2924731182795699
+    },
+    {
+      "subject_id": "colet-40",
+      "accuracy": 0.981203007518797,
+      "macro_f1": 0.9771187716393195
+    },
+    {
+      "subject_id": "colet-41",
+      "accuracy": 0.4133738601823708,
+      "macro_f1": 0.3646684831970936
+    },
+    {
+      "subject_id": "colet-42",
+      "accuracy": 0.6628571428571428,
+      "macro_f1": 0.6358779504893495
+    },
+    {
+      "subject_id": "colet-43",
+      "accuracy": 0.7239263803680982,
+      "macro_f1": 0.6999393438103115
+    },
+    {
+      "subject_id": "colet-44",
+      "accuracy": 0.8762886597938144,
+      "macro_f1": 0.5757575757575758
+    },
+    {
+      "subject_id": "colet-45",
+      "accuracy": 0.8592233009708737,
+      "macro_f1": 0.8557380492864364
+    },
+    {
+      "subject_id": "colet-46",
+      "accuracy": 0.5547445255474452,
+      "macro_f1": 0.4154929577464788
+    },
+    {
+      "subject_id": "colet-47",
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    }
   ]
 }

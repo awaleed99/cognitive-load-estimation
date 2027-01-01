@@ -1,0 +1,781 @@
+{
+  "experiment_id": "LOSO-ABL-PTST-10S-REVIN",
+  "label": "PatchTST 10s Joint-Ch (RevIN ON)",
+  "win_acc": 0.6880758807588075,
+  "win_f1": 0.4799303261427583,
+  "win_auc": 0.8071911398909007,
+  "ema025_acc": 0.698780487804878,
+  "ema025_f1": 0.47627405079571156,
+  "ema010_acc": 0.7002710027100271,
+  "ema010_f1": 0.47256180672194387,
+  "trial_acc": 0.5585106382978723,
+  "trial_f1": 0.41698731980061904,
+  "trial_auc": 0.8063477692269,
+  "trial_f1_low": 0.23529411764705882,
+  "trial_f1_med": 0.2318840579710145,
+  "trial_f1_high": 0.7837837837837838,
+  "loso_mean_win_f1": 0.46384204122674394,
+  "loso_std_win_f1": 0.12411463793711516,
+  "subject_win": [
+    {
+      "subject_id": "colet-01",
+      "macro_f1": 0.4575705238917674
+    },
+    {
+      "subject_id": "colet-02",
+      "macro_f1": 0.6918518518518519
+    },
+    {
+      "subject_id": "colet-03",
+      "macro_f1": 0.41992880958817697
+    },
+    {
+      "subject_id": "colet-04",
+      "macro_f1": 0.3271133729148996
+    },
+    {
+      "subject_id": "colet-05",
+      "macro_f1": 0.453315901698028
+    },
+    {
+      "subject_id": "colet-06",
+      "macro_f1": 0.4924924924924925
+    },
+    {
+      "subject_id": "colet-07",
+      "macro_f1": 0.38839593808537903
+    },
+    {
+      "subject_id": "colet-08",
+      "macro_f1": 0.5585055868743812
+    },
+    {
+      "subject_id": "colet-09",
+      "macro_f1": 0.7273865085213648
+    },
+    {
+      "subject_id": "colet-10",
+      "macro_f1": 0.48819898329702255
+    },
+    {
+      "subject_id": "colet-11",
+      "macro_f1": 0.42498430634023854
+    },
+    {
+      "subject_id": "colet-12",
+      "macro_f1": 0.4958861172783074
+    },
+    {
+      "subject_id": "colet-13",
+      "macro_f1": 0.5451135442011354
+    },
+    {
+      "subject_id": "colet-14",
+      "macro_f1": 0.5728395061728395
+    },
+    {
+      "subject_id": "colet-15",
+      "macro_f1": 0.23529411764705885
+    },
+    {
+      "subject_id": "colet-16",
+      "macro_f1": 0.3475374401729196
+    },
+    {
+      "subject_id": "colet-17",
+      "macro_f1": 0.613588110403397
+    },
+    {
+      "subject_id": "colet-18",
+      "macro_f1": 0.41421818869351484
+    },
+    {
+      "subject_id": "colet-19",
+      "macro_f1": 0.41450706156588507
+    },
+    {
+      "subject_id": "colet-20",
+      "macro_f1": 0.4191563533207476
+    },
+    {
+      "subject_id": "colet-21",
+      "macro_f1": 0.4873929328816547
+    },
+    {
+      "subject_id": "colet-22",
+      "macro_f1": 0.29454499748617397
+    },
+    {
+      "subject_id": "colet-23",
+      "macro_f1": 0.6398665746491833
+    },
+    {
+      "subject_id": "colet-24",
+      "macro_f1": 0.4678513071895425
+    },
+    {
+      "subject_id": "colet-25",
+      "macro_f1": 0.6825100963031998
+    },
+    {
+      "subject_id": "colet-26",
+      "macro_f1": 0.4822414316044889
+    },
+    {
+      "subject_id": "colet-27",
+      "macro_f1": 0.6844146159582402
+    },
+    {
+      "subject_id": "colet-28",
+      "macro_f1": 0.7002757284447426
+    },
+    {
+      "subject_id": "colet-29",
+      "macro_f1": 0.3916786226685796
+    },
+    {
+      "subject_id": "colet-30",
+      "macro_f1": 0.37130270610446825
+    },
+    {
+      "subject_id": "colet-31",
+      "macro_f1": 0.38476840011366864
+    },
+    {
+      "subject_id": "colet-32",
+      "macro_f1": 0.3489583333333333
+    },
+    {
+      "subject_id": "colet-33",
+      "macro_f1": 0.5334468326594312
+    },
+    {
+      "subject_id": "colet-34",
+      "macro_f1": 0.6587133262636974
+    },
+    {
+      "subject_id": "colet-35",
+      "macro_f1": 0.3638823835545147
+    },
+    {
+      "subject_id": "colet-36",
+      "macro_f1": 0.40180006428801024
+    },
+    {
+      "subject_id": "colet-37",
+      "macro_f1": 0.34502247912652534
+    },
+    {
+      "subject_id": "colet-38",
+      "macro_f1": 0.5583846505642236
+    },
+    {
+      "subject_id": "colet-39",
+      "macro_f1": 0.43786107431131266
+    },
+    {
+      "subject_id": "colet-40",
+      "macro_f1": 0.5745176482503672
+    },
+    {
+      "subject_id": "colet-41",
+      "macro_f1": 0.31121238627672204
+    },
+    {
+      "subject_id": "colet-42",
+      "macro_f1": 0.3607006020799124
+    },
+    {
+      "subject_id": "colet-43",
+      "macro_f1": 0.39515270613280934
+    },
+    {
+      "subject_id": "colet-44",
+      "macro_f1": 0.4375848704723606
+    },
+    {
+      "subject_id": "colet-45",
+      "macro_f1": 0.3548248066349828
+    },
+    {
+      "subject_id": "colet-46",
+      "macro_f1": 0.2777034062174624
+    },
+    {
+      "subject_id": "colet-47",
+      "macro_f1": 0.3660782390759508
+    }
+  ],
+  "subject_ema025": [
+    {
+      "subject_id": "colet-01",
+      "macro_f1": 0.4133760683760684
+    },
+    {
+      "subject_id": "colet-02",
+      "macro_f1": 0.8202469135802469
+    },
+    {
+      "subject_id": "colet-03",
+      "macro_f1": 0.42222951537030956
+    },
+    {
+      "subject_id": "colet-04",
+      "macro_f1": 0.2878787878787879
+    },
+    {
+      "subject_id": "colet-05",
+      "macro_f1": 0.45029502500973434
+    },
+    {
+      "subject_id": "colet-06",
+      "macro_f1": 0.46346396965866
+    },
+    {
+      "subject_id": "colet-07",
+      "macro_f1": 0.24434389140271492
+    },
+    {
+      "subject_id": "colet-08",
+      "macro_f1": 0.49695695200395845
+    },
+    {
+      "subject_id": "colet-09",
+      "macro_f1": 0.8539368762832451
+    },
+    {
+      "subject_id": "colet-10",
+      "macro_f1": 0.5063702900515045
+    },
+    {
+      "subject_id": "colet-11",
+      "macro_f1": 0.4275891706059303
+    },
+    {
+      "subject_id": "colet-12",
+      "macro_f1": 0.5148417182315487
+    },
+    {
+      "subject_id": "colet-13",
+      "macro_f1": 0.5148662964644525
+    },
+    {
+      "subject_id": "colet-14",
+      "macro_f1": 0.5739401703833988
+    },
+    {
+      "subject_id": "colet-15",
+      "macro_f1": 0.23443223443223446
+    },
+    {
+      "subject_id": "colet-16",
+      "macro_f1": 0.29333333333333333
+    },
+    {
+      "subject_id": "colet-17",
+      "macro_f1": 0.46905615292712066
+    },
+    {
+      "subject_id": "colet-18",
+      "macro_f1": 0.4818203143326296
+    },
+    {
+      "subject_id": "colet-19",
+      "macro_f1": 0.36538295855948993
+    },
+    {
+      "subject_id": "colet-20",
+      "macro_f1": 0.5414093747427081
+    },
+    {
+      "subject_id": "colet-21",
+      "macro_f1": 0.5063015890221773
+    },
+    {
+      "subject_id": "colet-22",
+      "macro_f1": 0.3111111111111111
+    },
+    {
+      "subject_id": "colet-23",
+      "macro_f1": 0.49003791239816086
+    },
+    {
+      "subject_id": "colet-24",
+      "macro_f1": 0.4809349451906222
+    },
+    {
+      "subject_id": "colet-25",
+      "macro_f1": 0.8000608818419906
+    },
+    {
+      "subject_id": "colet-26",
+      "macro_f1": 0.44873958173544004
+    },
+    {
+      "subject_id": "colet-27",
+      "macro_f1": 0.6520963425512935
+    },
+    {
+      "subject_id": "colet-28",
+      "macro_f1": 0.773015873015873
+    },
+    {
+      "subject_id": "colet-29",
+      "macro_f1": 0.35732848232848236
+    },
+    {
+      "subject_id": "colet-30",
+      "macro_f1": 0.3217554706916409
+    },
+    {
+      "subject_id": "colet-31",
+      "macro_f1": 0.417420814479638
+    },
+    {
+      "subject_id": "colet-32",
+      "macro_f1": 0.39057256092419257
+    },
+    {
+      "subject_id": "colet-33",
+      "macro_f1": 0.5205958352333181
+    },
+    {
+      "subject_id": "colet-34",
+      "macro_f1": 0.6790388955263507
+    },
+    {
+      "subject_id": "colet-35",
+      "macro_f1": 0.33001136462977537
+    },
+    {
+      "subject_id": "colet-36",
+      "macro_f1": 0.33435083435083435
+    },
+    {
+      "subject_id": "colet-37",
+      "macro_f1": 0.3044315992292871
+    },
+    {
+      "subject_id": "colet-38",
+      "macro_f1": 0.48749978167845603
+    },
+    {
+      "subject_id": "colet-39",
+      "macro_f1": 0.44221652370035375
+    },
+    {
+      "subject_id": "colet-40",
+      "macro_f1": 0.5580130023640661
+    },
+    {
+      "subject_id": "colet-41",
+      "macro_f1": 0.2673761400316284
+    },
+    {
+      "subject_id": "colet-42",
+      "macro_f1": 0.35003283610094754
+    },
+    {
+      "subject_id": "colet-43",
+      "macro_f1": 0.3996827914353687
+    },
+    {
+      "subject_id": "colet-44",
+      "macro_f1": 0.41082492845433577
+    },
+    {
+      "subject_id": "colet-45",
+      "macro_f1": 0.33563147292479806
+    },
+    {
+      "subject_id": "colet-46",
+      "macro_f1": 0.26744186046511625
+    },
+    {
+      "subject_id": "colet-47",
+      "macro_f1": 0.28695652173913044
+    }
+  ],
+  "subject_ema010": [
+    {
+      "subject_id": "colet-01",
+      "macro_f1": 0.27946127946127947
+    },
+    {
+      "subject_id": "colet-02",
+      "macro_f1": 0.7936507936507936
+    },
+    {
+      "subject_id": "colet-03",
+      "macro_f1": 0.37547892720306514
+    },
+    {
+      "subject_id": "colet-04",
+      "macro_f1": 0.296875
+    },
+    {
+      "subject_id": "colet-05",
+      "macro_f1": 0.3844560518731988
+    },
+    {
+      "subject_id": "colet-06",
+      "macro_f1": 0.37098110082072133
+    },
+    {
+      "subject_id": "colet-07",
+      "macro_f1": 0.24434389140271492
+    },
+    {
+      "subject_id": "colet-08",
+      "macro_f1": 0.4747917858732278
+    },
+    {
+      "subject_id": "colet-09",
+      "macro_f1": 0.9684343434343434
+    },
+    {
+      "subject_id": "colet-10",
+      "macro_f1": 0.579185520361991
+    },
+    {
+      "subject_id": "colet-11",
+      "macro_f1": 0.4473493100944081
+    },
+    {
+      "subject_id": "colet-12",
+      "macro_f1": 0.48538011695906436
+    },
+    {
+      "subject_id": "colet-13",
+      "macro_f1": 0.5151931976296258
+    },
+    {
+      "subject_id": "colet-14",
+      "macro_f1": 0.60849164646633
+    },
+    {
+      "subject_id": "colet-15",
+      "macro_f1": 0.23443223443223446
+    },
+    {
+      "subject_id": "colet-16",
+      "macro_f1": 0.2962962962962963
+    },
+    {
+      "subject_id": "colet-17",
+      "macro_f1": 0.44152046783625726
+    },
+    {
+      "subject_id": "colet-18",
+      "macro_f1": 0.5288634126570552
+    },
+    {
+      "subject_id": "colet-19",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-20",
+      "macro_f1": 0.668712149940819
+    },
+    {
+      "subject_id": "colet-21",
+      "macro_f1": 0.567103825136612
+    },
+    {
+      "subject_id": "colet-22",
+      "macro_f1": 0.30970017636684305
+    },
+    {
+      "subject_id": "colet-23",
+      "macro_f1": 0.3880678708264915
+    },
+    {
+      "subject_id": "colet-24",
+      "macro_f1": 0.44422141933181675
+    },
+    {
+      "subject_id": "colet-25",
+      "macro_f1": 0.752989884733004
+    },
+    {
+      "subject_id": "colet-26",
+      "macro_f1": 0.500053163211058
+    },
+    {
+      "subject_id": "colet-27",
+      "macro_f1": 0.5737704918032787
+    },
+    {
+      "subject_id": "colet-28",
+      "macro_f1": 0.800175669740887
+    },
+    {
+      "subject_id": "colet-29",
+      "macro_f1": 0.43065518890483023
+    },
+    {
+      "subject_id": "colet-30",
+      "macro_f1": 0.27868852459016397
+    },
+    {
+      "subject_id": "colet-31",
+      "macro_f1": 0.40900508351488746
+    },
+    {
+      "subject_id": "colet-32",
+      "macro_f1": 0.4029722637761483
+    },
+    {
+      "subject_id": "colet-33",
+      "macro_f1": 0.5157545605306799
+    },
+    {
+      "subject_id": "colet-34",
+      "macro_f1": 0.7358015119209149
+    },
+    {
+      "subject_id": "colet-35",
+      "macro_f1": 0.24063212772890194
+    },
+    {
+      "subject_id": "colet-36",
+      "macro_f1": 0.28083989501312334
+    },
+    {
+      "subject_id": "colet-37",
+      "macro_f1": 0.3161904761904762
+    },
+    {
+      "subject_id": "colet-38",
+      "macro_f1": 0.4534370069867027
+    },
+    {
+      "subject_id": "colet-39",
+      "macro_f1": 0.3849161711928866
+    },
+    {
+      "subject_id": "colet-40",
+      "macro_f1": 0.49085078287115635
+    },
+    {
+      "subject_id": "colet-41",
+      "macro_f1": 0.2802824858757062
+    },
+    {
+      "subject_id": "colet-42",
+      "macro_f1": 0.3401253918495298
+    },
+    {
+      "subject_id": "colet-43",
+      "macro_f1": 0.3320388349514563
+    },
+    {
+      "subject_id": "colet-44",
+      "macro_f1": 0.3957083106019276
+    },
+    {
+      "subject_id": "colet-45",
+      "macro_f1": 0.26354296557106816
+    },
+    {
+      "subject_id": "colet-46",
+      "macro_f1": 0.2839506172839506
+    },
+    {
+      "subject_id": "colet-47",
+      "macro_f1": 0.28695652173913044
+    }
+  ],
+  "subject_trial": [
+    {
+      "subject_id": "colet-01",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-02",
+      "macro_f1": 1.0
+    },
+    {
+      "subject_id": "colet-03",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-04",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-05",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-06",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-07",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-08",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-09",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-10",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-11",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-12",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-13",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-14",
+      "macro_f1": 0.5555555555555555
+    },
+    {
+      "subject_id": "colet-15",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-16",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-17",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-18",
+      "macro_f1": 0.5555555555555555
+    },
+    {
+      "subject_id": "colet-19",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-20",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-21",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-22",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-23",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-24",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-25",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-26",
+      "macro_f1": 0.3333333333333333
+    },
+    {
+      "subject_id": "colet-27",
+      "macro_f1": 0.5555555555555555
+    },
+    {
+      "subject_id": "colet-28",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-29",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-30",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-31",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-32",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-33",
+      "macro_f1": 0.6
+    },
+    {
+      "subject_id": "colet-34",
+      "macro_f1": 0.7777777777777777
+    },
+    {
+      "subject_id": "colet-35",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-36",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-37",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-38",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-39",
+      "macro_f1": 0.38888888888888884
+    },
+    {
+      "subject_id": "colet-40",
+      "macro_f1": 0.5555555555555555
+    },
+    {
+      "subject_id": "colet-41",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-42",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-43",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-44",
+      "macro_f1": 0.26666666666666666
+    },
+    {
+      "subject_id": "colet-45",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-46",
+      "macro_f1": 0.2222222222222222
+    },
+    {
+      "subject_id": "colet-47",
+      "macro_f1": 0.26666666666666666
+    }
+  ],
+  "n_params": 80213,
+  "elapsed_s": 682.6
+}

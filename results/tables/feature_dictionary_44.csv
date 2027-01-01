@@ -1,0 +1,45 @@
+index,name,origin,group,unit,source,definition,preprocessing
+1,pupil_std,base_35,pupil,au,pupil_size,Standard deviation of valid pupil size,Blink masking + interp + unsupervised per-subject z-score
+2,pupil_iqr,base_35,pupil,au,pupil_size,Q75(p) - Q25(p),Blink masking + interp + unsupervised per-subject z-score
+3,pupil_range,base_35,pupil,au,pupil_size,P95(p) - P5(p),Blink masking + interp + unsupervised per-subject z-score
+4,pupil_cv,base_35,pupil,ratio,pupil_size,std(p) / (|mean(p)| + eps),Blink masking + interp + unsupervised per-subject z-score
+5,pupil_slope,base_35,pupil,au/s,pupil_size,OLS linear trend slope dp/dt over window,Blink masking + interp + unsupervised per-subject z-score
+6,pupil_vel_mean_abs,base_35,pupil,au/s,pupil_size,Mean(|dp/dt|),Smoothed finite difference + unsupervised per-subject z-score
+7,pupil_vel_std,base_35,pupil,au/s,pupil_size,Std(dp/dt),Smoothed finite difference + unsupervised per-subject z-score
+8,pupil_osc_ratio,base_35,pupil,log-ratio,pupil_size,log(1 + E[0.1-0.6 Hz] / E[0.6-4.0 Hz]) (LHIPA proxy),Hann-windowed rFFT + unsupervised per-subject z-score
+9,fix_count,base_35,fixation,count,"gaze_x, gaze_y",Number of I-VT fixations >= 80 ms,Gaze cleaning + I-VT (30 deg/s) + unsupervised per-subject z-score
+10,fix_rate_hz,base_35,fixation,Hz,"gaze_x, gaze_y",fix_count / window_duration,I-VT + unsupervised per-subject z-score
+11,fix_dur_mean_s,base_35,fixation,s,"gaze_x, gaze_y",Mean fixation duration,I-VT + unsupervised per-subject z-score
+12,fix_dur_std_s,base_35,fixation,s,"gaze_x, gaze_y",Std of fixation durations,I-VT + unsupervised per-subject z-score
+13,fix_dispersion_deg,base_35,fixation,deg,"gaze_x, gaze_y",Mean (range_x + range_y) during fixations,I-VT + unsupervised per-subject z-score
+14,fix_stability,base_35,fixation,"[0, 1]","gaze_x, gaze_y",1 / (1 + fix_dispersion_deg),I-VT + unsupervised per-subject z-score
+15,fix_time_fraction,base_35,fixation,ratio,"gaze_x, gaze_y",Total fixation time / window duration,I-VT + unsupervised per-subject z-score
+16,saccade_count,base_35,saccade,count,"gaze_x, gaze_y","I-VT saccades in [12, 150] ms",I-VT + unsupervised per-subject z-score
+17,saccade_freq_hz,base_35,saccade,Hz,"gaze_x, gaze_y",saccade_count / window_duration,I-VT + unsupervised per-subject z-score
+18,saccade_dur_mean_s,base_35,saccade,s,"gaze_x, gaze_y",Mean saccade duration,I-VT + unsupervised per-subject z-score
+19,saccade_amp_mean_deg,base_35,saccade,deg,"gaze_x, gaze_y",Mean Euclidean saccade amplitude,I-VT + unsupervised per-subject z-score
+20,saccade_vel_mean_deg_s,base_35,saccade,deg/s,"gaze_x, gaze_y",Mean angular velocity during saccades,I-VT + unsupervised per-subject z-score
+21,saccade_vel_peak_deg_s,base_35,saccade,deg/s,"gaze_x, gaze_y",Peak angular velocity across saccades,I-VT + unsupervised per-subject z-score
+22,saccade_total_amp_deg,base_35,saccade,deg,"gaze_x, gaze_y",Sum of saccade amplitudes in window,I-VT + unsupervised per-subject z-score
+23,movement_magnitude_deg,base_35,saccade,deg,"gaze_x, gaze_y","Total scanpath length sum(hypot(dx, dy))",Cleaned gaze + unsupervised per-subject z-score
+24,gaze_x_std,base_35,gaze,norm,gaze_x,Horizontal gaze std,Clip/clean + unsupervised per-subject z-score
+25,gaze_y_std,base_35,gaze,norm,gaze_y,Vertical gaze std,Clip/clean + unsupervised per-subject z-score
+26,gaze_dispersion_deg,base_35,gaze,deg,"gaze_x, gaze_y","hypot(std_x*FOV_h, std_y*FOV_v)",Clip/clean + unsupervised per-subject z-score
+27,gaze_bcea_deg2,base_35,gaze,deg^2,"gaze_x, gaze_y",pi * std_x_deg * std_y_deg (BCEA proxy),Clip/clean + unsupervised per-subject z-score
+28,gaze_vel_mean_deg_s,base_35,gaze,deg/s,"gaze_x, gaze_y",Mean angular gaze velocity (clipped 1500 deg/s),Finite diff + unsupervised per-subject z-score
+29,gaze_vel_std_deg_s,base_35,gaze,deg/s,"gaze_x, gaze_y",Std of angular gaze velocity,Finite diff + unsupervised per-subject z-score
+30,gaze_vel_p90_deg_s,base_35,gaze,deg/s,"gaze_x, gaze_y",90th percentile angular gaze velocity,Finite diff + unsupervised per-subject z-score
+31,eye_movement_variability,base_35,gaze,norm,"gaze_x, gaze_y",sqrt(std_x^2 + std_y^2),Clip/clean + unsupervised per-subject z-score
+32,blink_count,base_35,blink,count,confidence/EAR,"Contiguous blink events [50, 600] ms",Confidence/pupil drop mask + unsupervised per-subject z-score
+33,blink_rate_bpm,base_35,blink,blinks/min,confidence/EAR,(blink_count / dur_s) * 60,Masking + unsupervised per-subject z-score
+34,blink_fraction,base_35,blink,ratio,confidence/EAR,Fraction of window marked as blink/dropout,Masking + unsupervised per-subject z-score
+35,blink_dur_total_s,base_35,blink,s,confidence/EAR,Cumulative duration of valid blink events,Masking + unsupervised per-subject z-score
+36,pupil_z_mean,v2_stream_norm_9,pupil_norm,z-score,diameter_3d (ch0),Window mean of unsupervised per-subject z-scored 3D pupil diameter,Blink mask + linear interp + SavGol + 50 Hz + per-subject z-score
+37,pupil_z_std,v2_stream_norm_9,pupil_norm,z-score,diameter_3d (ch0),Window std of unsupervised per-subject z-scored 3D pupil diameter,Blink mask + linear interp + SavGol + 50 Hz + per-subject z-score
+38,pupil_z_q90,v2_stream_norm_9,pupil_norm,z-score,diameter_3d (ch0),90th percentile of per-subject z-scored 3D pupil diameter in window,Blink mask + linear interp + SavGol + 50 Hz + per-subject z-score
+39,pupil_z_q10,v2_stream_norm_9,pupil_norm,z-score,diameter_3d (ch0),10th percentile of per-subject z-scored 3D pupil diameter in window,Blink mask + linear interp + SavGol + 50 Hz + per-subject z-score
+40,pupil_z_slope,v2_stream_norm_9,pupil_norm,z-score/win,diameter_3d (ch0),"OLS linear slope of per-subject z-scored 3D pupil diameter over normalized [0,1] window time",Blink mask + linear interp + SavGol + 50 Hz + per-subject z-score
+41,blink_dens_mean,v2_stream_norm_9,blink_norm,ratio,blink events,Window mean of causal 5 s rolling blink-flag fraction,Explicit Pupil Core blink mask + causal 5 s rolling mean
+42,blink_dens_max,v2_stream_norm_9,blink_norm,ratio,blink events,Window max of causal 5 s rolling blink-flag fraction,Explicit Pupil Core blink mask + causal 5 s rolling mean
+43,fix_st_frac,v2_stream_norm_9,fixation_state,ratio,"gaze_x, gaze_y, blink",Fraction of samples in window classified as fixation (~blink & gaze_vel < 30 deg/s),Gaze clean + finite diff + I-VT threshold (30 deg/s)
+44,sac_st_frac,v2_stream_norm_9,saccade_state,ratio,"gaze_x, gaze_y, blink",Fraction of samples in window classified as saccade (~blink & gaze_vel >= 30 deg/s),Gaze clean + finite diff + I-VT threshold (30 deg/s)

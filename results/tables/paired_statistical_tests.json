@@ -14,7 +14,12 @@
     "p_value_wilcoxon": 0.0006285761915710272,
     "shapiro_diff_p": 0.001001703076638347,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out window-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out window-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_gbdt_4levels",
+    "p_ttest_holm": 0.0006510496819532629,
+    "p_wilcoxon_holm": 0.002514304766284109,
+    "significant_ttest_holm": true,
+    "significant_wilcoxon_holm": true
   },
   {
     "comparison": "EXP-ENS-10S (window) vs EXP-PTST-10S (window)",
@@ -31,7 +36,12 @@
     "p_value_wilcoxon": 0.04986682419149422,
     "shapiro_diff_p": 0.4688205263549853,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out window-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out window-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_ptst_3levels",
+    "p_ttest_holm": 0.231143079203891,
+    "p_wilcoxon_holm": 0.14960047257448267,
+    "significant_ttest_holm": false,
+    "significant_wilcoxon_holm": false
   },
   {
     "comparison": "EXP-ENS-10S (ema025) vs EXP-GBDT-10S (ema025)",
@@ -48,7 +58,12 @@
     "p_value_wilcoxon": 0.025621310195009697,
     "shapiro_diff_p": 0.011266575853793514,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out ema025-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out ema025-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_gbdt_4levels",
+    "p_ttest_holm": 0.007111710516038674,
+    "p_wilcoxon_holm": 0.025621310195009697,
+    "significant_ttest_holm": true,
+    "significant_wilcoxon_holm": true
   },
   {
     "comparison": "EXP-ENS-10S (ema025) vs EXP-PTST-10S (ema025)",
@@ -65,7 +80,12 @@
     "p_value_wilcoxon": 0.22794774386538563,
     "shapiro_diff_p": 0.6256388217929539,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out ema025-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out ema025-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_ptst_3levels",
+    "p_ttest_holm": 0.5818109731722835,
+    "p_wilcoxon_holm": 0.45589548773077126,
+    "significant_ttest_holm": false,
+    "significant_wilcoxon_holm": false
   },
   {
     "comparison": "EXP-ENS-10S (ema010) vs EXP-GBDT-10S (ema010)",
@@ -82,7 +102,12 @@
     "p_value_wilcoxon": 0.0022508088918501436,
     "shapiro_diff_p": 2.4250743975357482e-05,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out ema010-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out ema010-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_gbdt_4levels",
+    "p_ttest_holm": 0.004004224679515749,
+    "p_wilcoxon_holm": 0.006696490426040441,
+    "significant_ttest_holm": true,
+    "significant_wilcoxon_holm": true
   },
   {
     "comparison": "EXP-ENS-10S (ema010) vs EXP-PTST-10S (ema010)",
@@ -99,7 +124,12 @@
     "p_value_wilcoxon": 0.4875665564813717,
     "shapiro_diff_p": 0.06213766274073539,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out ema010-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out ema010-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_ptst_3levels",
+    "p_ttest_holm": 0.7285900206181609,
+    "p_wilcoxon_holm": 0.4875665564813717,
+    "significant_ttest_holm": false,
+    "significant_wilcoxon_holm": false
   },
   {
     "comparison": "EXP-ENS-10S (trial) vs EXP-GBDT-10S (trial)",
@@ -116,7 +146,12 @@
     "p_value_wilcoxon": 0.0022321634753468137,
     "shapiro_diff_p": 3.243931740637314e-09,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ens_vs_gbdt_4levels",
+    "p_ttest_holm": 0.0019804428373597824,
+    "p_wilcoxon_holm": 0.006696490426040441,
+    "significant_ttest_holm": true,
+    "significant_wilcoxon_holm": true
   },
   {
     "comparison": "EXP-PTST-10S (trial) vs EXP-GBDT-10S (trial)",
@@ -133,7 +168,12 @@
     "p_value_wilcoxon": 0.09330680145777237,
     "shapiro_diff_p": 0.0006587345261092796,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ptst_vs_gbdt_3wins_trial",
+    "p_ttest_holm": 0.08494604484148978,
+    "p_wilcoxon_holm": 0.12800377469577598,
+    "significant_ttest_holm": false,
+    "significant_wilcoxon_holm": false
   },
   {
     "comparison": "EXP-PTST-10S (window) vs EXP-GBDT-10S (window)",
@@ -218,7 +258,12 @@
     "p_value_wilcoxon": 0.06400188734788799,
     "shapiro_diff_p": 4.786515039390168e-06,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ptst_vs_gbdt_3wins_trial",
+    "p_ttest_holm": 0.08494604484148978,
+    "p_wilcoxon_holm": 0.12800377469577598,
+    "significant_ttest_holm": false,
+    "significant_wilcoxon_holm": false
   },
   {
     "comparison": "EXP-PTST-1S (trial) vs EXP-GBDT-1S (trial)",
@@ -235,6 +280,11 @@
     "p_value_wilcoxon": 0.010563381765152634,
     "shapiro_diff_p": 2.026549360671223e-06,
     "alpha": 0.05,
-    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)"
+    "unit_of_comparison": "Per-subject held-out trial-level Macro-F1 (N=47 LOSO folds)",
+    "holm_family": "ptst_vs_gbdt_3wins_trial",
+    "p_ttest_holm": 0.011983483543510712,
+    "p_wilcoxon_holm": 0.031690145295457904,
+    "significant_ttest_holm": true,
+    "significant_wilcoxon_holm": true
   }
 ]

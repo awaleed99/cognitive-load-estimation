@@ -1,0 +1,394 @@
+{
+  "per_task_breakdown": {
+    "EXP-GBDT-10S": {
+      "task-1": {
+        "gt_class": "Low",
+        "n_windows": 1425,
+        "n_trials": 47,
+        "win_recall": 0.5564912280701755,
+        "ema25_recall": 0.583859649122807,
+        "ema10_recall": 0.5915789473684211,
+        "trial_recall": 0.6382978723404256,
+        "trial_pred_counts": {
+          "Low": 30,
+          "Medium": 8,
+          "High": 9
+        }
+      },
+      "task-2": {
+        "gt_class": "Medium",
+        "n_windows": 971,
+        "n_trials": 47,
+        "win_recall": 0.44490216271884653,
+        "ema25_recall": 0.44181256436663235,
+        "ema10_recall": 0.44181256436663235,
+        "trial_recall": 0.44680851063829785,
+        "trial_pred_counts": {
+          "Low": 16,
+          "Medium": 21,
+          "High": 10
+        }
+      },
+      "task-3": {
+        "gt_class": "High",
+        "n_windows": 2712,
+        "n_trials": 47,
+        "win_recall": 0.9133480825958702,
+        "ema25_recall": 0.9339970501474927,
+        "ema10_recall": 0.9457964601769911,
+        "trial_recall": 0.9787234042553191,
+        "trial_pred_counts": {
+          "Low": 1,
+          "Medium": 0,
+          "High": 46
+        }
+      },
+      "task-4": {
+        "gt_class": "High",
+        "n_windows": 2272,
+        "n_trials": 47,
+        "win_recall": 0.9432218309859155,
+        "ema25_recall": 0.9669894366197183,
+        "ema10_recall": 0.9634683098591549,
+        "trial_recall": 1.0,
+        "trial_pred_counts": {
+          "Low": 0,
+          "Medium": 0,
+          "High": 47
+        }
+      }
+    },
+    "EXP-PTST-10S": {
+      "task-1": {
+        "gt_class": "Low",
+        "n_windows": 1425,
+        "n_trials": 47,
+        "win_recall": 0.6484210526315789,
+        "ema25_recall": 0.6729824561403509,
+        "ema10_recall": 0.7185964912280701,
+        "trial_recall": 0.723404255319149,
+        "trial_pred_counts": {
+          "Low": 34,
+          "Medium": 10,
+          "High": 3
+        }
+      },
+      "task-2": {
+        "gt_class": "Medium",
+        "n_windows": 971,
+        "n_trials": 47,
+        "win_recall": 0.5695159629248198,
+        "ema25_recall": 0.5736354273944387,
+        "ema10_recall": 0.5602471678681772,
+        "trial_recall": 0.6382978723404256,
+        "trial_pred_counts": {
+          "Low": 15,
+          "Medium": 30,
+          "High": 2
+        }
+      },
+      "task-3": {
+        "gt_class": "High",
+        "n_windows": 2712,
+        "n_trials": 47,
+        "win_recall": 0.7783923303834809,
+        "ema25_recall": 0.8089970501474927,
+        "ema10_recall": 0.8613569321533924,
+        "trial_recall": 0.9361702127659575,
+        "trial_pred_counts": {
+          "Low": 2,
+          "Medium": 1,
+          "High": 44
+        }
+      },
+      "task-4": {
+        "gt_class": "High",
+        "n_windows": 2272,
+        "n_trials": 47,
+        "win_recall": 0.8507922535211268,
+        "ema25_recall": 0.8763204225352113,
+        "ema10_recall": 0.9018485915492958,
+        "trial_recall": 0.9574468085106383,
+        "trial_pred_counts": {
+          "Low": 1,
+          "Medium": 1,
+          "High": 45
+        }
+      }
+    },
+    "EXP-ENS-10S": {
+      "task-1": {
+        "gt_class": "Low",
+        "n_windows": 1425,
+        "n_trials": 47,
+        "win_recall": 0.6070175438596491,
+        "ema25_recall": 0.6407017543859649,
+        "ema10_recall": 0.6828070175438596,
+        "trial_recall": 0.723404255319149,
+        "trial_pred_counts": {
+          "Low": 34,
+          "Medium": 9,
+          "High": 4
+        }
+      },
+      "task-2": {
+        "gt_class": "Medium",
+        "n_windows": 971,
+        "n_trials": 47,
+        "win_recall": 0.509783728115345,
+        "ema25_recall": 0.5211122554067971,
+        "ema10_recall": 0.5221421215242018,
+        "trial_recall": 0.6170212765957447,
+        "trial_pred_counts": {
+          "Low": 14,
+          "Medium": 29,
+          "High": 4
+        }
+      },
+      "task-3": {
+        "gt_class": "High",
+        "n_windows": 2712,
+        "n_trials": 47,
+        "win_recall": 0.9041297935103245,
+        "ema25_recall": 0.9155604719764012,
+        "ema10_recall": 0.9292035398230089,
+        "trial_recall": 0.9574468085106383,
+        "trial_pred_counts": {
+          "Low": 2,
+          "Medium": 0,
+          "High": 45
+        }
+      },
+      "task-4": {
+        "gt_class": "High",
+        "n_windows": 2272,
+        "n_trials": 47,
+        "win_recall": 0.9449823943661971,
+        "ema25_recall": 0.9559859154929577,
+        "ema10_recall": 0.9608274647887324,
+        "trial_recall": 0.9787234042553191,
+        "trial_pred_counts": {
+          "Low": 1,
+          "Medium": 0,
+          "High": 46
+        }
+      }
+    }
+  },
+  "heldout_task_probes": {
+    "train_123_test_4": {
+      "GBDT": {
+        "win_high_recall": 0.9102112676056338,
+        "trial_high_recall": 0.9787234042553191,
+        "trial_pred_counts": {
+          "Low": 1,
+          "Medium": 0,
+          "High": 46
+        },
+        "n_windows": 2272,
+        "n_trials": 47
+      },
+      "PatchTST": {
+        "win_high_recall": 0.8279049295774648,
+        "trial_high_recall": 0.9574468085106383,
+        "trial_pred_counts": {
+          "Low": 2,
+          "Medium": 0,
+          "High": 45
+        },
+        "n_windows": 2272,
+        "n_trials": 47
+      },
+      "Hybrid": {
+        "win_high_recall": 0.9040492957746479,
+        "trial_high_recall": 0.9787234042553191,
+        "trial_pred_counts": {
+          "Low": 1,
+          "Medium": 0,
+          "High": 46
+        },
+        "n_windows": 2272,
+        "n_trials": 47
+      }
+    },
+    "train_124_test_3": {
+      "GBDT": {
+        "win_high_recall": 0.8477138643067846,
+        "trial_high_recall": 0.9574468085106383,
+        "trial_pred_counts": {
+          "Low": 2,
+          "Medium": 0,
+          "High": 45
+        },
+        "n_windows": 2712,
+        "n_trials": 47
+      },
+      "PatchTST": {
+        "win_high_recall": 0.7267699115044248,
+        "trial_high_recall": 0.8936170212765957,
+        "trial_pred_counts": {
+          "Low": 5,
+          "Medium": 0,
+          "High": 42
+        },
+        "n_windows": 2712,
+        "n_trials": 47
+      },
+      "Hybrid": {
+        "win_high_recall": 0.8388643067846607,
+        "trial_high_recall": 0.9574468085106383,
+        "trial_pred_counts": {
+          "Low": 2,
+          "Medium": 0,
+          "High": 45
+        },
+        "n_windows": 2712,
+        "n_trials": 47
+      }
+    }
+  },
+  "no_blink_loso": {
+    "GBDT": {
+      "win_acc": 0.7672086720867208,
+      "win_f1": 0.6220764405032799,
+      "win_auc": 0.8468203765556689,
+      "ema025_acc": 0.7932249322493224,
+      "ema025_f1": 0.6480008081651083,
+      "ema010_acc": 0.8082655826558266,
+      "ema010_f1": 0.670101953702825,
+      "trial_acc": 0.75,
+      "trial_f1": 0.6797137371683993,
+      "trial_auc": 0.86443086363865,
+      "trial_f1_low": 0.7096774193548387,
+      "trial_f1_med": 0.47761194029850745,
+      "trial_f1_high": 0.8518518518518519
+    },
+    "PatchTST": {
+      "win_acc": 0.7117886178861789,
+      "win_f1": 0.6091533144370481,
+      "win_auc": 0.8620510435048699,
+      "ema025_acc": 0.7434959349593496,
+      "ema025_f1": 0.640994904866587,
+      "ema010_acc": 0.782520325203252,
+      "ema010_f1": 0.6794080300551396,
+      "trial_acc": 0.7659574468085106,
+      "trial_f1": 0.7217124316529473,
+      "trial_auc": 0.8873044615461998,
+      "trial_f1_low": 0.66,
+      "trial_f1_med": 0.6067415730337079,
+      "trial_f1_high": 0.8983957219251337
+    },
+    "Hybrid": {
+      "win_acc": 0.7815718157181571,
+      "win_f1": 0.6547058396419296,
+      "win_auc": 0.8786538894284419,
+      "ema025_acc": 0.8048780487804879,
+      "ema025_f1": 0.6811726605491626,
+      "ema010_acc": 0.8306233062330624,
+      "ema010_f1": 0.7146215080822446,
+      "trial_acc": 0.7819148936170213,
+      "trial_f1": 0.7296185737976782,
+      "trial_auc": 0.9014511342487803,
+      "trial_f1_low": 0.68,
+      "trial_f1_med": 0.6133333333333333,
+      "trial_f1_high": 0.8955223880597015
+    }
+  },
+  "nasa_rtlx_correlation": {
+    "overall_mean_rtlx": {
+      "pearson_r": 0.6040064488737179,
+      "pearson_p": 4.4749396775172566e-20,
+      "spearman_rho": 0.6099486271820501,
+      "spearman_p": 1.5322738663216996e-20,
+      "n": 188
+    },
+    "overall_mental_rtlx": {
+      "pearson_r": 0.6415154554356792,
+      "pearson_p": 3.4648371397616955e-23,
+      "spearman_rho": 0.6282664592919568,
+      "spearman_p": 4.864119259186408e-22,
+      "n": 188
+    },
+    "within_subject_mean_rtlx": {
+      "pearson_r": 0.7029366543401161,
+      "pearson_p": 2.4761264085217635e-29,
+      "spearman_rho": 0.7094973126539922,
+      "spearman_p": 4.396697062878005e-30,
+      "n": 188
+    },
+    "within_subject_mental_rtlx": {
+      "pearson_r": 0.7679972807649608,
+      "pearson_p": 7.696481029964106e-38,
+      "spearman_rho": 0.7633556151688532,
+      "spearman_p": 3.826415171030156e-37,
+      "n": 188
+    },
+    "single_task_1_2_mean_rtlx": {
+      "pearson_r": 0.1702789871823151,
+      "pearson_p": 0.10083195464830069,
+      "spearman_rho": 0.1627576002040349,
+      "spearman_p": 0.11703281040987282,
+      "n": 94
+    },
+    "dual_task_3_4_mean_rtlx": {
+      "pearson_r": 0.2130635840050654,
+      "pearson_p": 0.03922418366658278,
+      "spearman_rho": 0.09603168779446201,
+      "spearman_p": 0.35718906568266184,
+      "n": 94
+    },
+    "single_task_1_2_mental_rtlx": {
+      "pearson_r": 0.1239477851321193,
+      "pearson_p": 0.23395385445394304,
+      "spearman_rho": 0.13743085719584405,
+      "spearman_p": 0.18653778427117454,
+      "n": 94
+    },
+    "dual_task_3_4_mental_rtlx": {
+      "pearson_r": 0.31287093780793995,
+      "pearson_p": 0.0021385759735695503,
+      "spearman_rho": 0.13374932869643252,
+      "spearman_p": 0.19872926547948805,
+      "n": 94
+    }
+  },
+  "nasa_rtlx_tertile_loso": {
+    "GBDT": {
+      "win_acc": 0.4929539295392954,
+      "win_f1": 0.4766746695103017,
+      "win_auc": 0.636716414216588,
+      "ema025_acc": 0.5147696476964769,
+      "ema025_f1": 0.49141450834852174,
+      "ema010_acc": 0.5289972899728997,
+      "ema010_f1": 0.4964256892232218,
+      "trial_acc": 0.5212765957446809,
+      "trial_f1": 0.4982373463386121,
+      "trial_auc": 0.6686136289488598
+    },
+    "PatchTST": {
+      "win_acc": 0.5043360433604336,
+      "win_f1": 0.4785405965035872,
+      "win_auc": 0.6757488355444031,
+      "ema025_acc": 0.5119241192411924,
+      "ema025_f1": 0.4820634349315031,
+      "ema010_acc": 0.5193766937669376,
+      "ema010_f1": 0.48279105364597513,
+      "trial_acc": 0.5851063829787234,
+      "trial_f1": 0.5363566148074589,
+      "trial_auc": 0.7012418987433807
+    },
+    "Hybrid": {
+      "win_acc": 0.5192411924119241,
+      "win_f1": 0.4930834203443905,
+      "win_auc": 0.6710831160313057,
+      "ema025_acc": 0.535230352303523,
+      "ema025_f1": 0.5014301799108938,
+      "ema010_acc": 0.5609756097560976,
+      "ema010_f1": 0.5167030750609305,
+      "trial_acc": 0.5691489361702128,
+      "trial_f1": 0.5176151761517614,
+      "trial_auc": 0.6974470920027723
+    }
+  },
+  "elapsed_s": 1713.3
+}
